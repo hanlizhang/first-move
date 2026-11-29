@@ -10,6 +10,14 @@ This release overrides the older Free/Pro, AI, toothbrush, and subscription roll
 
 Identity stays `First Move: Start Small`, `app.firstmove.mobile`, `firstmove`, version `1.0.0`, iPhone-only, with the current icon and `https://firstmovestartsmall.com`. Build 2 is prepared locally. Legal sources were revised locally on 2026-10-14; privacy classifications were approved on 2026-10-16; publication remains pending. See the [current privacy/publication checklist](docs/release/app-store-privacy-checklist.md) and [historical implementation audit](docs/release/ios-1.0-paid-upfront-audit.md). App Store pricing is configured manually outside this repository.
 
+## Approved Mobile sounds — 2026-11-29
+
+Add optional, bundled cat sounds only within `/mobile`: one short meow when an existing full-screen celebration or milestone is presented, and a quiet looping purr while a Focus Countdown or Stopwatch is actively running. Both switches start off and persist per device, separately from guest/account workspaces. Purring offers a small volume choice. Compact reward toasts and ordinary alerts remain silent.
+
+Respect iOS silent mode and mix with other audio. Stop on pause, stop, cancellation, countdown expiry, workspace unavailability, or leaving the foreground (including lock). Resume purring on foreground return only if the current session is still eligible; never replay old celebration sounds. Do not record, request microphone access, add background audio, or change Focus/reward logic, auth/sync contracts, RevenueCat, or Supabase. Audio failures cannot block normal App use.
+
+The user approved an isolated GitHub branch/PR, verification of the existing App Store version/build, and a new native iOS production build uploaded to TestFlight. Confirm the version before updating it. Stop for required account login or authorization; do not submit App Review or publish. Pricing/free release, Hearts/Bond, AI, China infrastructure, and Web marketing deployment remain separate decisions. See [sound implementation and device acceptance](docs/MOBILE_AUDIO_V1.md).
+
 ## Product premise
 
 First Move is a gentle cross-platform product for Web and native Mobile, built for a specific moment: the user is trapped in passive scrolling or inactivity and has difficulty switching into an intentional state, even when the current behavior is causing distress.
