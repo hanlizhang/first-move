@@ -23,6 +23,21 @@ This 2026-10-13 product decision supersedes every Mobile AI, RevenueCat, paywall
 
 No new features, Hearts/Bond work, remote migrations, production environment changes, deployment, commit, or push are part of this task.
 
+## Mobile sounds — 2026-11-29
+
+- [x] Add default-off, device-local Celebration meow and Focus purring preferences, plus purring volume choices in Settings.
+- [x] Integrate a single meow with existing full-screen celebration IDs, preserving queue/owner deduplication and silent compact toasts.
+- [x] Gate purring on the active workspace's running session and timestamp; stop on background/lock, pause, stop, cancellation, expiry, or disabled preference.
+- [x] Configure playback-only Expo Audio with silent-mode support, no microphone permission, and no background playback capability.
+- [x] Bundle licensed sounds with source/license provenance and verify the iOS production bundle.
+- [x] Complete Mobile lint, type checks, tests (325/325), release-config validation and record results in [the sound implementation record](docs/MOBILE_AUDIO_V1.md).
+- [ ] Commit and push the verified sound changes on an isolated branch and open a PR; preserve unrelated local work.
+- [ ] Verify App Store Connect's existing version/build, confirm the next version, then update app config and matching release checks.
+- [ ] Verify EAS production environment and signing, build a new native iOS binary, and upload that exact build to TestFlight.
+- [ ] Install the new TestFlight build and complete physical iPhone listening, silent-mode, headphone/interruption and foreground/lock acceptance.
+
+The user authorized the branch, commit, PR, build, and TestFlight upload workflow. Version changes require verification first; account login/authorization steps require user participation. App Review, public release, pricing, Hearts/Bond, AI, RevenueCat, Supabase schema and Web flows remain outside scope.
+
 ## Current implementation status
 
 - [x] Mobile M0 auth/development foundation: Expo Router shell, Guest Mode, Supabase Auth magic links, secure session storage, owner separation, and initialized-account canonical hydration; callback/sign-in/restart persistence/hydration manually verified on iOS Simulator.

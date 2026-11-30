@@ -38,6 +38,7 @@ import {
 import type { ActivitySession, AppState } from "../domain/models.ts";
 import { radii, spacing, touchTarget, typography } from "../theme/tokens.ts";
 import { PixelStepScene } from "./pixel-scenes.tsx";
+import { useSounds } from "../audio/sound-provider.tsx";
 
 type PreviewKind =
   | "points"
@@ -70,6 +71,7 @@ const CelebrationContext = createContext<CelebrationContextValue | undefined>(
 );
 
 export function CelebrationProvider({ children }: { children: ReactNode }) {
+  const { presentCelebration, stopCelebration } = useSounds();
   const [queue, dispatch] = useReducer(
     celebrationQueueReducer,
     undefined,
@@ -77,6 +79,12 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   );
   const previewSequence = useRef(0);
   const [previewReducedMotion, setPreviewReducedMotionState] = useState(false);
+  const soundKey = queue.current && queue.current.level > 1
+    ? `${queue.ownerKey ?? "preview"}:${queue.current.id}` : undefined;
+  useEffect(() => {
+    presentCelebration(soundKey);
+  }, [soundKey, presentCelebration]);
+  useEffect(() => () => stopCelebration(), [soundKey, stopCelebration]);
 
   const setCelebrationOwner = useCallback((ownerKey?: string) => {
     dispatch({ type: "owner", ownerKey });

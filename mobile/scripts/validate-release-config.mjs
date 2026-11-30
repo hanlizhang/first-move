@@ -27,6 +27,9 @@ for (const type of ["public", "introspect"]) {
     assert.equal(ios.infoPlist.CFBundleShortVersionString, "1.0.0");
     assert.ok(ios.infoPlist.CFBundleURLTypes.some((entry) => entry.CFBundleURLSchemes.includes("firstmove")));
     assert.doesNotMatch(JSON.stringify(ios.entitlements), /payments|purchase|storekit/i);
+    assert.ok(!ios.infoPlist.UIBackgroundModes?.includes("audio"), "Sounds must remain foreground-only");
+    const androidManifest = JSON.stringify(config._internal.modResults.android.manifest);
+    assert.doesNotMatch(androidManifest, /android\.permission\.RECORD_AUDIO|FOREGROUND_SERVICE_MEDIA_PLAYBACK|FOREGROUND_SERVICE_MICROPHONE/);
   }
   console.log(`Expo ${type}: paid iPhone 1.0.0 (2) identity and permission checks passed.`);
 }
