@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/use-i18n.ts";
 import {
   ActivityIndicator,
   Pressable,
@@ -120,11 +121,13 @@ export function DangerButton({ title, ...props }: Omit<PressableProps, "children
   );
 }
 
-export function LoadingState({ label = "Loading First Move…" }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
+  const { t } = useI18n();
+  const displayLabel = label ?? t("components.forms.loading.default");
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} style={styles.loading}>
+    <View accessibilityRole="progressbar" accessibilityLabel={displayLabel} style={styles.loading}>
       <ActivityIndicator size="large" color={colors.primary} />
-      <Body muted>{label}</Body>
+      <Body muted>{displayLabel}</Body>
     </View>
   );
 }

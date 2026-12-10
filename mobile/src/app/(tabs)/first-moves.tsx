@@ -1,3 +1,8 @@
+import { translate as t } from "../../i18n/i18n.ts";
+import { m, renderMessage, systemMessage, type Message } from "../../i18n/messages.ts";
+import { firstMoveDraftText } from "../../i18n/flow-presenters.ts";
+import { useI18n } from "../../i18n/use-i18n.ts";
+import { directionLabel, stuckStateLabel } from "../../i18n/labels.ts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -58,6 +63,7 @@ import {
 type FlowStep = "landing" | "stuck-state" | "direction" | "move";
 
 export default function FirstMovesScreen() {
+  useI18n();
   const router = useRouter();
   const { fontScale, height: viewportHeight } = useWindowDimensions();
   const { visualPreview } = useLocalSearchParams<{ visualPreview?: string }>();
@@ -87,11 +93,13 @@ export default function FirstMovesScreen() {
       : "",
   );
   const [duration, setDuration] = useState<IntendedDuration>(2);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<string | Message>("");
   const [saving, setSaving] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const pendingIntent = getPendingIntent(localWorkspace);
   const openSession = getOpenSession(localWorkspace);
+  // Translate only a fresh, unedited suggestion. Saved intents and manual text stay literal.
+  const draftText = firstMoveDraftText(templateId, moveText, t);
 
   useEffect(() => {
     if (!__DEV__ || !visualPreview) return undefined;
@@ -170,14 +178,14 @@ export default function FirstMovesScreen() {
   }
 
   async function savePendingIntent() {
-    if (!moveText.trim() || saving || !workspaceEditable) return;
+    if (!draftText.trim() || saving || !workspaceEditable) return;
     setSaving(true);
     setNotice("");
     const next = await updateLocalWorkspace((state) =>
       createPendingIntent(state, {
         stuckState,
         direction,
-        moveText,
+        moveText: draftText,
         intendedDurationMinutes: duration,
       }),
     );
@@ -186,7 +194,7 @@ export default function FirstMovesScreen() {
       router.push("/(tabs)/focus");
       return;
     }
-    setNotice("This move could not be saved yet. Check the wording and try again.");
+    setNotice(m("routes.first_moves.thisMoveCouldNotBeSavedYet.5028c"));
   }
 
   async function clearPending(nextStep: FlowStep) {
@@ -197,15 +205,23 @@ export default function FirstMovesScreen() {
     );
     setSaving(false);
     if (next && !getPendingIntent(next)) {
-      setNotice(nextStep === "stuck-state" ? "Cancelled. Nothing was lost." : "");
+      if (nextStep === "move") {
+        // A saved move is historical text, even if it originally came from a suggestion.
+        setTemplateId(undefined);
+        setMoveText(pendingIntent.moveText);
+        setDirection(pendingIntent.direction);
+        setStuckState(pendingIntent.stuckState);
+        setDuration(pendingIntent.intendedDurationMinutes);
+      }
+      setNotice(nextStep === "stuck-state" ? m("routes.first_moves.cancelledNothingWasLost.ce9e4") : "");
       setStep(nextStep);
     }
   }
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="I’m Stuck">
-        <LoadingState label="Loading local First Moves…" />
+      <Screen title={t("routes.first_moves.iMStuck.3f82f")}>
+        <LoadingState label={t("routes.first_moves.loadingLocalFirstMoves.0976f")} />
       </Screen>
     );
   }
@@ -213,43 +229,43 @@ export default function FirstMovesScreen() {
   if (pendingIntent) {
     return (
       <Screen
-        eyebrow="First Moves"
-        title={openSession ? "Your session is in progress" : "Ready when you are"}
+        eyebrow={t("routes.first_moves.firstMoves.90460")}
+        title={openSession ? t("routes.first_moves.yourSessionIsInProgress.c32ba") : t("routes.first_moves.readyWhenYouAre.aec13")}
         description={
           openSession
-            ? "Return to Focus to pause, resume, stop, or cancel this saved local session."
-            : "This pending move is saved on this device and ready for a bounded countdown."
+            ? t("routes.first_moves.returnToFocusToPauseResumeStop.00d2f")
+            : t("routes.first_moves.thisPendingMoveIsSavedOnThis.b6c1c")
         }
       >
         {localWorkspaceMessage ? (
           <Card tone="danger">
-            <Body>{localWorkspaceMessage}</Body>
+            <Body>{systemMessage(localWorkspaceMessage)}</Body>
           </Card>
         ) : null}
         <View style={[styles.flowSurface, styles.resultSurface]}>
-          <Label>Pending First Move</Label>
+          <Label>{t("routes.first_moves.pendingFirstMove.70dfb")}</Label>
           <Heading>{pendingIntent.moveText}</Heading>
           <View style={styles.details}>
-            <Detail label="Direction" value={pendingIntent.direction} />
+            <Detail label={t("routes.first_moves.direction.fd8e4")} value={directionLabel(pendingIntent.direction, t)} />
             <Detail
-              label="Intended duration"
-              value={`${pendingIntent.intendedDurationMinutes} minutes`}
+              label={t("routes.first_moves.intendedDuration.e8428")}
+              value={t("routes.first_moves.pendingintentIntendeddurationminutesMinutes.ecf10", { count: pendingIntent.intendedDurationMinutes })}
             />
-            <Detail label="Right now" value={sentenceCase(pendingIntent.stuckState)} />
+            <Detail label={t("routes.first_moves.rightNow.afc65")} value={stuckStateLabel(pendingIntent.stuckState, t)} />
           </View>
           <PrimaryButton
-            title="Continue to Focus"
+            title={t("routes.first_moves.continueToFocus.6076a")}
             onPress={() => router.push("/(tabs)/focus")}
           />
           {!openSession ? (
             <>
               <TextAction
-                label="Change this move"
+                label={t("routes.first_moves.changeThisMove.a391b")}
                 disabled={saving || !workspaceEditable}
                 onPress={() => void clearPending("move")}
               />
               <TextAction
-                label="Cancel for now"
+                label={t("routes.first_moves.cancelForNow.b4c88")}
                 disabled={saving || !workspaceEditable}
                 onPress={() => void clearPending("stuck-state")}
               />
@@ -265,24 +281,24 @@ export default function FirstMovesScreen() {
       <SafeAreaView edges={["top", "left", "right"]} style={styles.landingSafeArea}>
         <View style={styles.landingScreen}>
           <View style={styles.landingCopy}>
-            <Text accessibilityRole="header" style={styles.landingTitle}>Feeling stuck?</Text>
-            <Text style={styles.landingDescription}>Try one small action today.</Text>
+            <Text accessibilityRole="header" style={styles.landingTitle}>{t("routes.first_moves.feelingStuck.29bd8")}</Text>
+            <Text style={styles.landingDescription}>{t("routes.first_moves.tryOneSmallActionToday.814dd")}</Text>
           </View>
           {localWorkspaceMessage ? (
             <Card tone="danger">
-              <Body>{localWorkspaceMessage}</Body>
+              <Body>{systemMessage(localWorkspaceMessage)}</Body>
             </Card>
           ) : null}
           <View style={styles.landingHero}>
             <PixelKittenScene
-              accessibilityLabel="An attentive pixel kitten ready to help you start small"
+              accessibilityLabel={t("routes.first_moves.anAttentivePixelKittenReadyToHelp.ccf5b")}
               attention
             />
           </View>
           <View style={styles.landingActionZone}>
             <View style={styles.landingAction}>
               <PrimaryButton
-                title="Start small"
+                title={t("routes.first_moves.startSmall.b1a59")}
                 onPress={() => setStep("stuck-state")}
               />
             </View>
@@ -299,23 +315,23 @@ export default function FirstMovesScreen() {
       <View style={styles.moveScreen}>
         <View style={styles.moveMain}>
           <View style={styles.moveHeader}>
-            <Label>Step 3 of 3</Label>
-            <Heading>Your First Move</Heading>
+            <Label>{t("routes.first_moves.stepOf.195a1")}</Label>
+            <Heading>{t("routes.first_moves.yourFirstMove.96bbe")}</Heading>
             <Text style={styles.moveMeta}>
-              {sentenceCase(stuckState)} · {direction}
+              {stuckStateLabel(stuckState, t)} · {directionLabel(direction, t)}
             </Text>
           </View>
 
           {localWorkspaceMessage ? (
             <Card tone="danger">
-              <Body>{localWorkspaceMessage}</Body>
+              <Body>{systemMessage(localWorkspaceMessage)}</Body>
             </Card>
           ) : null}
 
           <View style={styles.editorGroup}>
-            <Text style={styles.inputLabel}>Edit the wording</Text>
+            <Text style={styles.inputLabel}>{t("routes.first_moves.editTheWording.977f3")}</Text>
             <TextInput
-              accessibilityLabel="First Move wording"
+              accessibilityLabel={t("routes.first_moves.firstMoveWording.1caf8")}
               maxLength={160}
               multiline
               numberOfLines={3}
@@ -324,24 +340,24 @@ export default function FirstMovesScreen() {
                 setTemplateId(undefined);
                 setNotice("");
               }}
-              placeholder="Write one visible action you can begin now"
+              placeholder={t("routes.first_moves.writeOneVisibleActionYouCanBegin.59d6b")}
               placeholderTextColor={colors.textMuted}
               scrollEnabled
               style={styles.textInput}
               textAlignVertical="top"
-              value={moveText}
+              value={draftText}
             />
-            <Text style={styles.counter}>{moveText.length}/160</Text>
+            <Text style={styles.counter}>{draftText.length}/160</Text>
           </View>
 
           <View style={styles.durationGroup}>
-            <Text style={styles.inputLabel}>Intended duration</Text>
+            <Text style={styles.inputLabel}>{t("routes.first_moves.intendedDuration.e8428")}</Text>
             <View accessibilityRole="radiogroup" style={styles.durationRow}>
               {INTENDED_DURATIONS.map((minutes) => (
                 <ChoiceButton
                   compact
                   key={minutes}
-                  label={`${minutes} min`}
+                  label={t("routes.first_moves.minutesMin.d039e", { count: minutes })}
                   onPress={() => setDuration(minutes)}
                   selected={duration === minutes}
                 />
@@ -351,51 +367,51 @@ export default function FirstMovesScreen() {
 
           <View style={styles.utilityActions}>
             <UtilityAction
-              label="Choose another"
+              label={t("routes.first_moves.chooseAnother.49adb")}
               onPress={() => void chooseTemplate(stuckState, direction, duration)}
             />
             <UtilityAction
-              label="Make duration shorter"
+              label={t("routes.first_moves.makeDurationShorter.71c59")}
               disabled={duration === 2}
               onPress={() => setDuration(nextShorterDuration(duration))}
             />
             <UtilityAction
-              label="Enter my own move"
+              label={t("routes.first_moves.enterMyOwnMove.06052")}
               onPress={() => {
                 setTemplateId(undefined);
                 setMoveText("");
                 setDuration(2);
-                setNotice("Write one small action in your own words.");
+                setNotice(m("routes.first_moves.writeOneSmallActionInYourOwn.6a184"));
               }}
             />
           </View>
 
           {notice ? (
             <Text accessibilityLiveRegion="polite" style={styles.notice}>
-              {notice}
+              {renderMessage(notice)}
             </Text>
           ) : templateId ? (
-            <Text style={styles.sourceNote}>Offline suggestion</Text>
+            <Text style={styles.sourceNote}>{t("routes.first_moves.offlineSuggestion.62f1b")}</Text>
           ) : null}
         </View>
 
         <View style={styles.moveBottomActions}>
           <PrimaryButton
-            title={saving ? "Saving…" : "Save this First Move"}
-            disabled={!moveText.trim() || saving || !workspaceEditable}
+            title={saving ? t("routes.first_moves.saving.56a22") : t("routes.first_moves.saveThisFirstMove.c23ea")}
+            disabled={!draftText.trim() || saving || !workspaceEditable}
             onPress={() => void savePendingIntent()}
           />
           <View style={styles.moveFooterLinks}>
             <TextAction
-              label="Change direction"
+              label={t("routes.first_moves.changeDirection.70437")}
               disabled={saving}
               onPress={() => setStep("direction")}
             />
             <TextAction
-              label="Cancel"
+              label={t("routes.first_moves.cancel.77dfd")}
               disabled={saving}
               onPress={() => {
-                setNotice("Cancelled. Nothing was lost.");
+                setNotice(m("routes.first_moves.cancelledNothingWasLost.ce9e4"));
                 setStep("stuck-state");
               }}
             />
@@ -431,53 +447,53 @@ export default function FirstMovesScreen() {
 
   return (
     <Screen
-      eyebrow="I’m Stuck"
-      title="Choose one small move"
-      description="One decision at a time. Rest and intentional entertainment are both valid choices."
+      eyebrow={t("routes.first_moves.iMStuck.3f82f")}
+      title={t("routes.first_moves.chooseOneSmallMove.60f13")}
+      description={t("routes.first_moves.oneDecisionAtATimeRestAnd.1db65")}
     >
       {localWorkspaceMessage ? (
         <Card tone="danger">
-          <Body>{localWorkspaceMessage}</Body>
+          <Body>{systemMessage(localWorkspaceMessage)}</Body>
         </Card>
       ) : null}
       {step === "stuck-state" ? (
         <View style={styles.flowSurface}>
-          <Label>Step 1 of 3</Label>
-          <Heading>What feels closest right now?</Heading>
-          <Body muted>You do not need to explain or justify it.</Body>
+          <Label>{t("routes.first_moves.stepOf.575dc")}</Label>
+          <Heading>{t("routes.first_moves.whatFeelsClosestRightNow.5c77b")}</Heading>
+          <Body muted>{t("routes.first_moves.youDoNotNeedToExplainOr.e49c8")}</Body>
           <View style={styles.choiceList}>
             {STUCK_STATES.map((value) => (
               <ChoiceButton
                 icon={<StuckStateSymbol state={value} />}
                 key={value}
-                label={sentenceCase(value)}
+                label={stuckStateLabel(value, t)}
                 onPress={() => chooseStuckState(value)}
                 tile
               />
             ))}
           </View>
-          <TextAction label="Back" onPress={() => setStep("landing")} />
+          <TextAction label={t("routes.first_moves.back.b52b3")} onPress={() => setStep("landing")} />
         </View>
       ) : null}
 
       {step === "direction" ? (
         <View style={styles.flowSurface}>
-          <Label>Step 2 of 3</Label>
-          <Heading>Where would you like to move?</Heading>
-          <Body muted>There is no best direction. You can change it later.</Body>
+          <Label>{t("routes.first_moves.stepOf.d8061")}</Label>
+          <Heading>{t("routes.first_moves.whereWouldYouLikeToMove.674d7")}</Heading>
+          <Body muted>{t("routes.first_moves.thereIsNoBestDirectionYouCan.ca503")}</Body>
           <View style={styles.choiceList}>
             {DIRECTIONS.map((value) => (
               <ChoiceButton
                 icon={<PixelDirectionIcon direction={value} />}
                 key={value}
-                label={value}
+                label={directionLabel(value, t)}
                 onPress={() => void chooseDirection(value)}
                 tile
               />
             ))}
           </View>
           <TextAction
-            label="Back"
+            label={t("routes.first_moves.back.b52b3")}
             onPress={() => setStep("stuck-state")}
           />
         </View>
@@ -485,7 +501,7 @@ export default function FirstMovesScreen() {
 
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {notice}
+          {renderMessage(notice)}
         </Text>
       ) : null}
     </Screen>
@@ -635,9 +651,6 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function sentenceCase(value: string): string {
-  return `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
-}
 
 const styles = StyleSheet.create({
   landingSafeArea: { backgroundColor: colors.background, flex: 1 },

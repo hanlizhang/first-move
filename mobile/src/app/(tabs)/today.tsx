@@ -1,3 +1,8 @@
+import { m, renderMessage, systemMessage, type Message } from "../../i18n/messages.ts";
+import { directionLabel } from "../../i18n/labels.ts";
+import { formatDate, formatDurationWords, formatNumber } from "../../i18n/formatters.ts";
+import { translate as tr, currentLocale } from "../../i18n/i18n.ts";
+import { useI18n } from "../../i18n/use-i18n.ts";
 import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -29,8 +34,6 @@ import {
   toggleTaskCompletion,
 } from "../../domain/tasks-habits.ts";
 import {
-  formatFocusedDuration,
-  formatTimelineTime,
   getTodayView,
   type TodayFocusItem,
   type TodayTimelineItem,
@@ -38,6 +41,7 @@ import {
 import { colors, radii, spacing, touchTarget, typography } from "../../theme/tokens.ts";
 
 export default function TodayScreen() {
+  useI18n();
   const router = useRouter();
   const {
     auth,
@@ -51,12 +55,12 @@ export default function TodayScreen() {
   const today = useCurrentLocalDate();
   const view = useMemo(() => getTodayView(localWorkspace, today), [localWorkspace, today]);
   const [savingId, setSavingId] = useState<string>();
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Message>("");
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="Today">
-        <LoadingState label="Loading today…" />
+      <Screen title={tr("routes.today.today.24345")}>
+        <LoadingState label={tr("routes.today.loadingToday.a7146")} />
       </Screen>
     );
   }
@@ -64,8 +68,8 @@ export default function TodayScreen() {
   return (
     <Screen
       eyebrow={formatCurrentDate(today)}
-      title="Today"
-      description="What matters today, and your next small move."
+      title={tr("routes.today.today.24345")}
+      description={tr("routes.today.whatMattersTodayAndYourNextSmall.65202")}
     >
       <TodaySummary totalFocusedMs={view.totalFocusedMs} />
 
@@ -74,23 +78,23 @@ export default function TodayScreen() {
       </View>
 
       <PrimaryButton
-        title="I’m Stuck"
+        title={tr("routes.today.iMStuck.3f82f")}
         onPress={() => router.push("/(tabs)/first-moves")}
       />
 
       {localWorkspaceMessage ? (
         <Card tone="danger">
-          <Body>{localWorkspaceMessage}</Body>
+          <Body>{systemMessage(localWorkspaceMessage, tr)}</Body>
         </Card>
       ) : null}
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {notice}
+          {renderMessage(notice, tr)}
         </Text>
       ) : null}
       {!workspaceEditable && auth.status === "authenticated" ? (
         <Card tone="warning">
-          <Body>Today is read-only until this account finishes loading.</Body>
+          <Body>{tr("routes.today.todayIsReadOnlyUntilThisAccount.d626f")}</Body>
         </Card>
       ) : null}
 
@@ -98,11 +102,11 @@ export default function TodayScreen() {
         <SectionHeader
           count={view.tasks.length}
           onPress={() => router.push("/tasks")}
-          title="Tasks"
+          title={tr("routes.today.tasks.090ec")}
         />
         <View style={styles.sectionList}>
           {view.tasks.length === 0 ? (
-            <EmptyRow message="No active Tasks. Add one small next step." />
+            <EmptyRow message={tr("routes.today.noActiveTasksAddOneSmallNext.fde98")} />
           ) : (
             view.tasks.map((task, index) => (
               <TaskRow
@@ -118,8 +122,8 @@ export default function TodayScreen() {
                     task.id,
                     (state) => toggleTaskCompletion(state, task.id, today),
                     isTaskActive(task)
-                      ? "Task completed."
-                      : "Task marked incomplete.",
+                      ? m("routes.today.taskCompleted.133e7")
+                      : m("routes.today.taskMarkedIncomplete.a497e"),
                   )
                 }
                 task={task}
@@ -133,11 +137,11 @@ export default function TodayScreen() {
         <SectionHeader
           count={view.habits.length}
           onPress={() => router.push("/habits")}
-          title="Habits"
+          title={tr("routes.today.habits.45ab3")}
         />
         <View style={styles.sectionList}>
           {view.habits.length === 0 ? (
-            <EmptyRow message="No Habits are scheduled for today." />
+            <EmptyRow message={tr("routes.today.noHabitsAreScheduledForToday.a9880")} />
           ) : (
             view.habits.map((habit, index) => (
               <HabitRow
@@ -151,8 +155,8 @@ export default function TodayScreen() {
                     habit.id,
                     (state) => toggleHabitCompletion(state, habit.id, today),
                     isHabitActive(habit, today)
-                      ? "Habit checked for today."
-                      : "Habit check-in removed for today.",
+                      ? m("routes.today.habitCheckedForToday.6bc51")
+                      : m("routes.today.habitCheckInRemovedForToday.d13ae"),
                   )
                 }
               />
@@ -165,11 +169,12 @@ export default function TodayScreen() {
         <SectionHeader
           detail={formatFocusedDuration(view.totalFocusedMs)}
           onPress={() => router.push("/(tabs)/focus")}
-          title="Focus today"
+          title={tr("routes.today.focusToday.02ed7")}
+          focus
         />
         <View style={styles.sectionList}>
           {view.focusItems.length === 0 ? (
-            <EmptyRow message="No completed or intentionally stopped Focus Sessions yet." />
+            <EmptyRow message={tr("routes.today.noCompletedOrIntentionallyStoppedFocusSessions.40d94")} />
           ) : (
             view.focusItems.map((item, index) => (
               <FocusRow first={index === 0} item={item} key={item.id} />
@@ -181,10 +186,10 @@ export default function TodayScreen() {
       <DayPlanFlow dateKey={today} />
 
       <View style={styles.section}>
-        <StaticSectionHeader detail={`${view.timeline.length}`} title="Activity timeline" />
+        <StaticSectionHeader detail={formatNumber(view.timeline.length, currentLocale())} title={tr("routes.today.activityTimeline.3e53c")} />
         <View style={[styles.sectionList, styles.timelineList]}>
           {view.timeline.length === 0 ? (
-            <EmptyRow message="Your completed Tasks, Habit check-ins, and closed Focus Sessions will appear here." />
+            <EmptyRow message={tr("routes.today.yourCompletedTasksHabitCheckInsAnd.b5e33")} />
           ) : (
             view.timeline.map((item, index) => (
               <TimelineRow first={index === 0} item={item} key={item.id} />
@@ -194,7 +199,7 @@ export default function TodayScreen() {
       </View>
 
       <View style={styles.section}>
-        <StaticSectionHeader title="Reflection" />
+        <StaticSectionHeader title={tr("routes.today.reflection.fda05")} />
         <ReflectionEditor
           disabled={Boolean(savingId) || !workspaceEditable}
           existing={view.reflection}
@@ -209,7 +214,7 @@ export default function TodayScreen() {
   async function saveToggle(
     id: string,
     recipe: (state: AppState) => AppState,
-    successNotice: string,
+    successNotice: Message,
   ): Promise<void> {
     if (savingId) return;
     setSavingId(id);
@@ -222,7 +227,7 @@ export default function TodayScreen() {
     });
     setSavingId(undefined);
     if (next && changed) setNotice(successNotice);
-    else if (next) setNotice("That item is no longer available. Nothing was changed.");
+    else if (next) setNotice(m("routes.today.thatItemIsNoLongerAvailableNothing.f184f"));
   }
 
   async function saveTodayReflection(input: ReflectionInput): Promise<boolean> {
@@ -241,8 +246,8 @@ export default function TodayScreen() {
     if (!next) return false;
     setNotice(
       auth.status === "authenticated"
-        ? "Reflection saved to your private workspace."
-        : "Reflection saved on this device.",
+        ? m("routes.today.reflectionSavedToYourPrivateWorkspace.82594")
+        : m("routes.today.reflectionSavedOnThisDevice.09e05"),
     );
     return true;
   }
@@ -259,7 +264,7 @@ export default function TodayScreen() {
     });
     setSavingId(undefined);
     if (!next || !changed) return false;
-    setNotice("Reflection deleted. Any first-save points remain unchanged.");
+    setNotice(m("routes.today.reflectionDeletedAnyFirstSavePointsRemain.769a9"));
     return true;
   }
 }
@@ -287,11 +292,11 @@ function TodaySummary({
   }, []);
 
   return (
-    <View accessibilityLabel={`Today. ${formatFocusedDuration(totalFocusedMs)} focused today. Small steps add up.`} style={styles.todayHero}>
+    <View accessibilityLabel={tr("routes.today.todayFormatfocuseddurationTotalfocusedmsFocusedTodaySmallSteps.8ce33", { duration: formatFocusedDuration(totalFocusedMs) })} style={styles.todayHero}>
       <PixelStepScene reduceMotion={reduceMotion} variant="daily" />
       <View style={styles.todayHeroCopy}>
-        <Text style={styles.todayHeroValue}>{formatFocusedDuration(totalFocusedMs)} focused today</Text>
-        <Text style={styles.todayHeroMessage}>Small steps add up.</Text>
+        <Text style={styles.todayHeroValue}>{tr("routes.today.focusedSummary", { duration: formatFocusedDuration(totalFocusedMs) })}</Text>
+        <Text style={styles.todayHeroMessage}>{tr("routes.today.smallStepsAddUp.612b0")}</Text>
       </View>
     </View>
   );
@@ -311,11 +316,13 @@ function StaticSectionHeader({ detail, title }: { detail?: string; title: string
 function SectionHeader({
   count,
   detail,
+  focus = false,
   onPress,
   title,
 }: {
   count?: number;
   detail?: string;
+  focus?: boolean;
   onPress(): void;
   title: string;
 }) {
@@ -325,17 +332,17 @@ function SectionHeader({
         <Text accessibilityRole="header" style={styles.sectionTitle}>
           {title}
         </Text>
-        {count !== undefined ? <Text style={styles.count}>{count}</Text> : null}
+        {count !== undefined ? <Text style={styles.count}>{formatNumber(count, currentLocale())}</Text> : null}
         {detail ? <Text style={styles.total}>{detail}</Text> : null}
       </View>
       <Pressable
-        accessibilityLabel={`Open ${title}`}
+        accessibilityLabel={tr("routes.today.openTitle.1c0ad", { title })}
         accessibilityRole="button"
         hitSlop={8}
         onPress={onPress}
         style={({ pressed }) => [styles.manageButton, pressed && styles.pressed]}
       >
-        <Text style={styles.manageText}>{title === "Focus today" ? "Open Focus" : "Manage"}</Text>
+        <Text style={styles.manageText}>{focus ? tr("routes.today.openFocus.d49e2") : tr("routes.today.manage.bf58d")}</Text>
       </Pressable>
     </View>
   );
@@ -364,11 +371,11 @@ function TaskRow({
         disabled={disabled}
         label={task.title}
         onPress={onToggle}
-        verb={completed ? "Mark incomplete" : "Complete"}
+        verb={completed ? tr("routes.today.markIncomplete.3ae75") : tr("routes.today.complete.1f5a1")}
       />
       <Pressable
-        accessibilityHint="Opens this Task in the editor"
-        accessibilityLabel={`Edit ${task.title}`}
+        accessibilityHint={tr("routes.today.opensThisTaskInTheEditor.53d67")}
+        accessibilityLabel={tr("routes.today.editTaskTitle.47519", { title: task.title })}
         accessibilityRole="button"
         onPress={onOpen}
         style={({ pressed }) => [styles.itemCopy, pressed && styles.pressed]}
@@ -376,7 +383,7 @@ function TaskRow({
         <Text style={[styles.itemTitle, completed && styles.completedText]}>
           {task.title}
         </Text>
-        <Text style={styles.itemMeta}>{task.direction}</Text>
+        <Text style={styles.itemMeta}>{directionLabel(task.direction, tr)}</Text>
       </Pressable>
       <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.chevron}>
         ›
@@ -405,13 +412,13 @@ function HabitRow({
         disabled={disabled}
         label={habit.title}
         onPress={onToggle}
-        verb={checked ? "Uncheck" : "Check"}
+        verb={checked ? tr("routes.today.uncheck.35e11") : tr("routes.today.check.4b5e8")}
       />
       <View style={styles.itemCopy}>
         <Text style={[styles.itemTitle, checked && styles.completedText]}>
           {habit.title}
         </Text>
-        <Text style={styles.itemMeta}>{habit.direction}</Text>
+        <Text style={styles.itemMeta}>{directionLabel(habit.direction, tr)}</Text>
       </View>
     </View>
   );
@@ -434,7 +441,7 @@ function CheckButton({
 }) {
   return (
     <Pressable
-      accessibilityLabel={`${verb} ${label}${dateScoped ? " for today" : ""}`}
+      accessibilityLabel={tr("routes.today.verbLabelDatescopedForToday.9c505", { action: verb, label, dateScope: dateScoped ? tr("routes.today.forToday.d411d") : "" })}
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
@@ -460,11 +467,11 @@ function FocusRow({ first, item }: { first: boolean; item: TodayFocusItem }) {
         <Text style={styles.duration}>{formatFocusedDuration(item.durationMs)}</Text>
       </View>
       <Text style={styles.itemMeta}>
-        {item.direction} · {item.status === "completed" ? "Completed" : "Stopped intentionally"}
+        {directionLabel(item.direction, tr)} · {item.status === "completed" ? tr("routes.today.completed.1798b") : tr("routes.today.stoppedIntentionally.c9c0f")}
       </Text>
       {item.linkedKind && item.linkedLabel ? (
         <Text style={styles.linkedLabel}>
-          {item.linkedKind} · {item.linkedLabel}
+          {todayKindLabel(item.linkedKind)} · {item.linkedLabel}
         </Text>
       ) : null}
     </View>
@@ -478,16 +485,14 @@ function TimelineRow({ first, item }: { first: boolean; item: TodayTimelineItem 
         <Text style={styles.timelineTime}>
           {formatTimelineTime(item.occurredAt, item.timezone)}
         </Text>
-        <Text style={styles.timelineKind}>{item.kind}</Text>
+        <Text style={styles.timelineKind}>{todayKindLabel(item.kind)}</Text>
       </View>
       <View style={styles.timelineCopy}>
         <Text style={styles.itemTitle}>{item.label}</Text>
         <Text style={styles.itemMeta}>
-          {item.direction}
+          {directionLabel(item.direction, tr)}
           {item.durationMs !== undefined
-            ? ` · ${formatFocusedDuration(item.durationMs)} · ${
-                item.sessionStatus === "stopped" ? "Stopped intentionally" : "Completed"
-              }`
+            ? tr("routes.today.formatfocuseddurationItemDurationmsItemSessionstatusStoppedStopped.904c7", { duration: formatFocusedDuration(item.durationMs), statusLabel: item.sessionStatus === "stopped" ? tr("routes.today.stoppedIntentionally.c9c0f") : tr("routes.today.completed.1798b") })
             : ""}
         </Text>
       </View>
@@ -506,7 +511,7 @@ function SyncStatus({ auth, sync }: { auth: AuthState; sync: AppSyncState }) {
   const display = syncDisplay(auth, sync);
   return (
     <View
-      accessibilityLabel={`Sync status: ${display.label}`}
+      accessibilityLabel={tr("routes.today.syncStatusDisplayLabel.40352", { statusLabel: display.label })}
       style={styles.syncStatus}
     >
       <View
@@ -526,23 +531,23 @@ function syncDisplay(
   sync: AppSyncState,
 ): { label: string; tone: "good" | "caution" } {
   if (auth.status !== "authenticated" || sync.status === "local") {
-    return { label: "Local", tone: "good" };
+    return { label: tr("routes.today.local.dc99d"), tone: "good" };
   }
-  if (sync.status === "synced") return { label: "Synced", tone: "good" };
-  if (sync.status === "offline") return { label: "Offline", tone: "caution" };
+  if (sync.status === "synced") return { label: tr("routes.today.synced.b2ef6"), tone: "good" };
+  if (sync.status === "offline") return { label: tr("routes.today.offline.e01fa"), tone: "caution" };
   if (sync.status === "pending" || sync.status === "syncing") {
     return {
-      label: sync.pendingCount > 0 ? `Pending · ${sync.pendingCount}` : "Pending",
+      label: sync.pendingCount > 0 ? tr("routes.today.pendingSyncPendingcount.febf3", { count: sync.pendingCount }) : tr("routes.today.pending.96f60"),
       tone: "caution",
     };
   }
-  if (sync.status === "error") return { label: "Sync issue", tone: "caution" };
-  if (sync.status === "write-disabled") return { label: "Local", tone: "caution" };
-  return { label: "Loading", tone: "caution" };
+  if (sync.status === "error") return { label: tr("routes.today.syncIssue.a1281"), tone: "caution" };
+  if (sync.status === "write-disabled") return { label: tr("routes.today.local.dc99d"), tone: "caution" };
+  return { label: tr("routes.today.loading.8f26c"), tone: "caution" };
 }
 
 function formatCurrentDate(dateKey: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(currentLocale(), {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -550,11 +555,30 @@ function formatCurrentDate(dateKey: string): string {
 }
 
 function formatPoints(points: number): string {
-  return Number.isInteger(points) ? String(points) : points.toFixed(1);
+  return formatNumber(points, currentLocale(), { maximumFractionDigits: 1 });
 }
 
 function formatPointChange(points: number): string {
-  return `${points > 0 ? "+" : ""}${formatPoints(points)} pts`;
+  return tr("routes.today.pointsFormatpointsPointsPts.b61d9", { signedCount: `${points > 0 ? "+" : ""}${formatPoints(points)}` });
+}
+
+function formatFocusedDuration(milliseconds: number): string {
+  return formatDurationWords(milliseconds, tr);
+}
+
+function formatTimelineTime(timestamp?: string, timezone?: string): string {
+  if (!timestamp || Number.isNaN(Date.parse(timestamp))) return tr("routes.today.today.24345");
+  const options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+  try {
+    return formatDate(new Date(timestamp), currentLocale(), { ...options, ...(timezone ? { timeZone: timezone } : {}) });
+  } catch {
+    return formatDate(new Date(timestamp), currentLocale(), options);
+  }
+}
+
+function todayKindLabel(kind: "Task" | "Habit" | "Focus" | "First Move"): string {
+  const keys = { Task: "routes.today.kind.task", Habit: "routes.today.kind.habit", Focus: "routes.today.kind.focus", "First Move": "routes.today.kind.firstMove" } as const;
+  return tr(keys[kind]);
 }
 
 const styles = StyleSheet.create({

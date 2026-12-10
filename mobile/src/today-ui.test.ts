@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { overviewResources } from "./i18n/resources/overview.ts";
+
+function todayCopyKey(copy: string): string {
+  const entry = Object.entries(overviewResources.en).find(([key, text]) => key.startsWith("routes.today.") && text === copy);
+  assert.ok(entry, `Missing reviewed Today resource: ${copy}`);
+  return entry[0];
+}
 
 const todaySource = readFileSync(
   new URL("./app/(tabs)/today.tsx", import.meta.url),
@@ -22,15 +29,15 @@ const plannerSource = readFileSync(
 
 test("Mobile Today opens with a shared step-and-kitten hero before activity content", () => {
   for (const label of [
-    "focused today",
-    "Small steps add up",
+    "{{duration}} focused today",
+    "Small steps add up.",
     "Tasks",
     "Habits",
     "Focus today",
     "Activity timeline",
     "Reflection",
   ]) {
-    assert.match(todaySource, new RegExp(label));
+    assert.ok(todaySource.includes(todayCopyKey(label)), `Missing localized Today copy: ${label}`);
   }
   assert.match(todaySource, /getTodayView\(localWorkspace, today\)/);
   assert.match(todaySource, /formatFocusedDuration/);
@@ -51,7 +58,7 @@ test("Reflection uses the durable workspace mutation path and keeps authenticate
   assert.match(todaySource, /"server-authoritative"/);
   assert.match(todaySource, /"guest-local"/);
   assert.match(todaySource, /updateLocalWorkspace/);
-  assert.match(reflectionSource, /Private on your workspace/);
+  assert.match(reflectionSource, /components\.forms\.reflection\.privacy/);
   assert.doesNotMatch(`${todaySource}\n${reflectionSource}`, /console\.|analytics|\.rpc\(/i);
 });
 
@@ -63,7 +70,7 @@ test("tapping a Today Task opens that Task in the existing editor", () => {
 
 test("Today shows simple sync language without developer-facing architecture copy", () => {
   for (const label of ["Local", "Pending", "Synced", "Offline"]) {
-    assert.match(todaySource, new RegExp(label));
+    assert.ok(todaySource.includes(todayCopyKey(label)), `Missing localized Today copy: ${label}`);
   }
   assert.doesNotMatch(
     todaySource,
@@ -73,18 +80,18 @@ test("Today shows simple sync language without developer-facing architecture cop
 
 test("Today puts core actions and daily content ahead of optional manual planning", () => {
   const hero = todaySource.indexOf("<TodaySummary");
-  const stuck = todaySource.indexOf('title="I’m Stuck"');
-  const tasks = todaySource.indexOf('title="Tasks"');
-  const habits = todaySource.indexOf('title="Habits"');
-  const focus = todaySource.indexOf('title="Focus today"');
+  const stuck = todaySource.indexOf('title={tr("routes.today.iMStuck.3f82f")}');
+  const tasks = todaySource.indexOf('title={tr("routes.today.tasks.090ec")}');
+  const habits = todaySource.indexOf('title={tr("routes.today.habits.45ab3")}');
+  const focus = todaySource.indexOf('title={tr("routes.today.focusToday.02ed7")}');
   const morning = todaySource.indexOf("<DayPlanFlow");
-  const timeline = todaySource.indexOf('title="Activity timeline"');
-  const reflection = todaySource.indexOf('title="Reflection"');
+  const timeline = todaySource.indexOf('title={tr("routes.today.activityTimeline.3e53c")}');
+  const reflection = todaySource.indexOf('title={tr("routes.today.reflection.fda05")}');
 
   assert.ok(hero > -1 && hero < stuck);
   assert.ok(stuck < tasks && tasks < habits && habits < focus);
   assert.ok(focus < morning && morning < timeline && timeline < reflection);
-  assert.match(todaySource, /Small steps add up\./);
+  assert.match(todaySource, /routes\.today\.smallStepsAddUp\.612b0/);
   assert.doesNotMatch(todaySource, /completedTasks.*taskCount/s);
   assert.doesNotMatch(todaySource, /checkedHabits.*habitCount/s);
 });
@@ -103,9 +110,9 @@ test("manual planning remains collapsed in Today and offers existing review and 
   assert.match(planningFlowSource, /const \[expanded, setExpanded\] = useState\(false\)/);
   assert.match(planningFlowSource, /accessibilityState=\{\{ expanded \}\}/);
   assert.match(planningFlowSource, /expanded \? <DayPlanner dateKey=\{dateKey\}/);
-  assert.match(plannerSource, /Plan manually/);
-  assert.match(plannerSource, /Create Tasks directly/);
-  assert.match(plannerSource, /Review or edit plan/);
+  assert.match(plannerSource, /components\.celebration\.planning\.manual/);
+  assert.match(plannerSource, /components\.celebration\.planning\.createTasks/);
+  assert.match(plannerSource, /components\.celebration\.planning\.reviewButton/);
   assert.match(plannerSource, /confirmDailyPlan\(dateKey, items\)/);
   assert.doesNotMatch(`${planningFlowSource}\n${plannerSource}`, /\bAI\b|photo|quota|organizeDay|aiAccess/);
 });
@@ -115,8 +122,8 @@ test("Focus summary, chronological activity, and both Reflection states remain p
   assert.match(todaySource, /view\.focusItems\.map/);
   assert.match(todaySource, /view\.timeline\.map/);
   assert.match(todaySource, /formatTimelineTime/);
-  assert.match(reflectionSource, /Add reflection/);
-  assert.match(reflectionSource, /Edit reflection/);
-  assert.match(reflectionSource, /Saved today/);
-  assert.match(reflectionSource, /Private on your workspace\./);
+  assert.match(reflectionSource, /components\.forms\.reflection\.add/);
+  assert.match(reflectionSource, /components\.forms\.reflection\.edit/);
+  assert.match(reflectionSource, /components\.forms\.reflection\.savedToday/);
+  assert.match(reflectionSource, /components\.forms\.reflection\.privacy/);
 });

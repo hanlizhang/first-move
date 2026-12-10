@@ -1,9 +1,12 @@
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { StyleSheet, View } from "react-native";
 
 import { useCelebrations } from "./celebration-provider.tsx";
 import { Body, Card, Heading, Label, SecondaryButton } from "./ui.tsx";
 
 export function CelebrationQaPanel() {
+  useI18n();
   const {
     previewCelebration,
     previewReducedMotion,
@@ -14,43 +17,41 @@ export function CelebrationQaPanel() {
 
   return (
     <Card tone="primary">
-      <Label>Development preview</Label>
-      <Heading>Celebration QA</Heading>
+      <Label>{t("components.celebration.qa.developmentPreview")}</Label>
+      <Heading>{t("components.celebration.qa.title")}</Heading>
       <Body muted>
-        Presentation only. These previews do not change progress, points,
-        inventory, local data, or synced data.
-      </Body>
+        {t("components.celebration.qa.notice")}</Body>
       <View style={styles.actions}>
         <SecondaryButton
           onPress={() => previewCelebration("points")}
-          title="Preview +points"
+          title={t("components.celebration.qa.points")}
         />
         <SecondaryButton
           onPress={() => previewCelebration("active-day")}
-          title="Preview Active Day"
+          title={t("components.celebration.qa.activeDay")}
         />
         <SecondaryButton
           onPress={() => previewCelebration("milestone")}
-          title="Preview milestone"
+          title={t("components.celebration.qa.milestone")}
         />
         <SecondaryButton
           onPress={() => previewCelebration("combined")}
-          title="Preview combined"
+          title={t("components.celebration.qa.combined")}
         />
         <SecondaryButton
           onPress={() => previewCelebration("focus-completed")}
-          title="Preview Focus complete"
+          title={t("components.celebration.qa.focusComplete")}
         />
         <SecondaryButton
           onPress={() => previewCelebration("focus-stopped")}
-          title="Preview Focus stopped"
+          title={t("components.celebration.qa.focusStopped")}
         />
         <SecondaryButton
           onPress={() => setPreviewReducedMotion(!previewReducedMotion)}
           title={
             previewReducedMotion
-              ? "Use system motion setting"
-              : "Preview reduced motion"
+              ? t("components.celebration.qa.systemMotion")
+              : t("components.celebration.qa.reduceMotion")
           }
         />
       </View>

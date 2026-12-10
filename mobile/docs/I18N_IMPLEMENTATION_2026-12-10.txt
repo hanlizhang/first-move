@@ -1,0 +1,85 @@
+First Move — 英语 / 简体中文实现与验收记录
+日期：2026-12-10（Asia/Shanghai）
+
+记录说明：以下为提交前的本地实现记录。用户随后批准音效与国际化合并为一个 1.0.1 (3) release PR，并亲自核对 Apple 线上 1.0.0、最大 build 2、无其他上传。
+当前 release 分支状态和重新运行的检查结果以 RELEASE_1_0_1_CHECKS_2026-12-10.txt 为准；下文的 1.0.0 (2)、未提交状态与拆分 PR 计划仅保留为历史记录。
+
+状态
+本地代码与自动化检查已完成。没有为本轮修改创建提交、推送、PR 或合并。
+没有运行 EAS production build、上传 TestFlight、登录 Apple、操作签名或提交 App Review。
+版本仍为 1.0.0 (2)。当前本地分支仍为 codex/ios-cat-sounds。
+仓库还有此前的 Web / 营销页 / 备案文档改动；本轮保留它们，未纳入移动端实现。
+
+实现
+- Settings 提供 Follow System / English / 简体中文。首次默认跟随系统，手动选择立即生效并通过设备 AsyncStorage 保存。
+- 中文匹配 zh-Hans、zh-CN、zh-SG 和不带脚本的 zh；显式繁体及 zh-TW/HK/MO 跳过，继续查找下一项支持的语言，最终回退英文。
+- iOS 系统语言读取遵循 expo-localization：运行期间系统返回值固定；更改系统或 App 系统语言后需重新启动检查。App 内手动切换即时生效。
+- 894 个英文键与 894 个简体中文键一一对应；包含 60 个离线 First Move 模板、各页面、动态提示、设置、登录、删除确认、空状态与无障碍标签。
+- 新生成、未编辑且未保存的建议按模板 ID 切换；手写内容、已保存任务/习惯/笔记/活动与历史记录保持原文。
+- 待开始 First Move 重新进入编辑时保持已保存原文；关联任务或习惯的 Focus 在标题为空时保留原项目名称。
+- Direction、StuckState、模板和猫咪物品 ID、用户数据格式、同步协议与奖励计算不变。中文仅在展示层应用。
+- 状态反馈保存文案描述符，切换语言后重新展示；已知认证/同步/音频错误在界面边界映射为本地文案，未知错误显示通用提示。
+- 品牌名、DELETE MY ACCOUNT 确认短语和用户邮箱保持原文。现有外部法律网页与认证邮件内容不在本次修改范围。
+- 语言 Provider 仅在启动读取偏好时等待，不使用语言作为组件 key，不因切换语言重建业务、计时、庆祝或音频 Provider。
+- iOS 原生配置通过 expo-localization 声明 en / zh-Hans；没有增加麦克风或后台音频权限。
+
+主要文件
+- mobile/src/i18n/：语言识别、偏好存储、Provider、翻译 Hook、格式化、提示描述符、展示辅助函数、双语资源与测试。
+- mobile/src/components/language-settings-panel.tsx：语言选择界面。
+- mobile/src/app/_layout.tsx、+not-found.tsx，以及现有路由：接入语言上下文和各页面文案。
+- mobile/src/components/：表单、规划、反思、Focus 关联选择器、庆祝、音效和账户设置等界面文案。
+- mobile/package.json / package-lock.json：新增 expo-localization、i18next、react-i18next、intl-pluralrules，既有依赖版本未调整。
+- mobile/app.json / scripts/validate-release-config.mjs：语言声明及原生语言断言，保留原有版本和权限检查。
+- mobile/src/*-ui.test.ts：原界面断言更新为资源键与英文内容断言，保留原行为检查。
+- 已获试听确认的音效素材与来源记录单独保留：mobile/assets/audio/celebration-meow.mp3、focus-purr.wav、SOURCES.md；详见 AUDIO_ASSET_UPDATE_2026-12-08.md。
+
+实际检查结果
+1. npm run lint：通过，0 errors / 0 warnings。
+2. npm run type-check：通过。
+3. npm test：351 tests，351 passed，0 failed / skipped / cancelled。
+4. npm run validate:release-config：public / introspect 均通过；1.0.0 (2)、bundle ID、回调 scheme、原生语言与权限检查通过。
+5. EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 ./node_modules/.bin/expo install --check：通过（离线检查，仅使用当前 SDK 内置兼容表）。
+   expo 57.0.25；expo-localization 57.0.2 对应 ~57.0.2；expo-audio 57.0.5 对应 ~57.0.5。
+   i18next 27.2.11；react-i18next 18.0.3；intl-pluralrules 2.0.1。
+6. Expo iOS production JS / Hermes / assets 导出：通过。
+   命令：EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 ./node_modules/.bin/expo export --platform ios --output-dir /tmp/first-move-i18n-ios-export-final-20261210
+   bundle：_expo/static/js/ios/entry-3bf6ca154798073557b37496566c5609.hbc，约 4.1 MB。
+   这是资源打包检查，不是签名的 iOS 原生构建，不是 IPA，也不是 TestFlight 上传。
+7. 28 个页面/组件 TSX 文件的 JSX 文本和常用显示属性静态扫描：无直接写死的可见英文文案；装饰符号不作语言文案。
+8. 双语键、插值参数、全部模板、目录名称、成长边界、语言回退、存储失败与快速切换、保留提示和历史文字等测试通过。
+9. 独立代码交叉审查完成；发现并修复 Focus 空标题覆盖关联项目名称的问题，新增两种计时模式、两种语言及空白输入回归测试。
+10. git diff --check：通过。domain / cloud / app-state / audio 播放逻辑 / eas.json 无本轮改动。
+
+音效完整性
+celebration-meow.mp3 SHA256：e72661d9fdeaa613cddcc5aa70ae050cbd222b4c6d9fdf52e68d17ef1bd6d9d7
+focus-purr.wav SHA256：30c498ace2a62a01763525fc3a5acc3ba7e089266452761e65b249eb05e6fc27
+导出资源已按完整文件 SHA256 比较，均与已确认的正式素材一致。
+默认关闭、静音模式、前后台、暂停/恢复等播放逻辑没有因国际化而改变。
+
+检查的实际限制
+本轮没有进行 iPhone、模拟器或签名原生 App 的视觉/播放验收。
+已静态检查现有系统字体、文字容器与伸缩布局，日期测试覆盖语言及跨日时区；实际中文换行、字号放大与 VoiceOver 必须用 iPhone 再确认。
+外部本地 HTML 预览受浏览器访问策略限制，未将 HTML 预览当作 App 视觉验收。
+依赖安装与 Expo 导出仅涉及项目本地 node_modules、.expo、缓存及 /tmp 日志/产物，没有安装或升级全局工具。
+
+后续手机验收清单（有新原生包之后）
+1. 在未设手动偏好的设备上分别用英文、简体中文系统语言启动；检查默认语言。繁体或不支持的系统语言应按支持列表回退。
+2. 在 Settings 来回选择三种选项，退出并重新打开 App；选择应保留。访客/账号切换不应清除设备语言偏好。
+3. 巡查欢迎、Today、First Moves、Tasks、Habits、Focus、Cat、设置、登录、删除确认、空状态、错误和奖励弹窗。
+4. 中英文各生成建议；未编辑的新建议可切换；手动输入、保存后的建议和历史任务/习惯/反思原文必须不变。
+5. 新建倒计时和正计时，检查可选标题、关联任务/习惯、暂停恢复、完成和主动结束；语言切换不应重置进度或重复奖励。
+6. 检查跨日日期、中文年月日、时长、单复数、长标题、小屏幕和最大常用辅助字号；确认没有截断按钮或挡住操作。
+7. 开启 VoiceOver，检查 Tab、按钮、表单、猫咪动作、庆祝与语言选项的读法和焦点。
+8. 新安装确认两个声音开关默认关闭；分别开启，检查全屏庆祝只喵一次、Focus 呼噜循环平滑；暂停、结束、离开 App 或锁屏应停止。
+9. 检查静音开关、耳机拔插/蓝牙切换和音频中断后行为；关闭声音开关应立即生效且重启后保留设置。
+10. 确认已有账号登录/退出、Guest 数据隔离、离线编辑和恢复联网同步仍正常。
+
+下一阶段边界
+音效与国际化应整理为两个独立 PR，由用户审核后决定合并；目前没有操作 Git 历史。
+功能验收确认后才核对 App Store Connect 最新版本和最大 build number，再准备版本 PR。
+EAS 构建、指定 build 的 TestFlight 上传、iPhone 验收和 App Review 由用户本人执行。
+
+技术参考
+Expo Localization（系统语言与原生 supportedLocales）：https://docs.expo.dev/versions/latest/sdk/localization/
+react-i18next useTranslation（语言变化后重新渲染）：https://react.i18next.com/latest/usetranslation-hook
+版本兼容以本项目 node_modules/expo/bundledNativeModules.json 及 expo-localization 本地插件源码为准，不按 latest 文档升级 SDK。

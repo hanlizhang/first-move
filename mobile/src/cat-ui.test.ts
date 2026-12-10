@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { overviewResources } from "./i18n/resources/overview.ts";
+
+function catCopyKey(copy: string): string {
+  const entry = Object.entries(overviewResources.en).find(([key, text]) => key.startsWith("routes.cat.") && text === copy);
+  assert.ok(entry, `Missing reviewed Cat resource: ${copy}`);
+  return entry[0];
+}
+
 const source = readFileSync(
   new URL("./app/(tabs)/cat.tsx", import.meta.url),
   "utf8",
@@ -28,14 +36,14 @@ test("Mobile Cat presents a room-first screen with compact HUD utilities", () =>
     "Cat Room",
     "Available points",
     "Growth and milestones",
-    "active day",
-    "Store",
+    "{{count}} active day",
+    "Cat Store",
     "Food",
     "Toys",
     "Furniture",
     "Activities",
   ]) {
-    assert.match(source, new RegExp(label));
+    assert.ok(source.includes(catCopyKey(label)), `Missing localized Cat copy: ${label}`);
   }
   assert.match(source, /getCatRoomView\(localWorkspace, today\)/);
   assert.match(source, /PixelKitten/);
@@ -52,7 +60,7 @@ test("Mobile Cat presents a room-first screen with compact HUD utilities", () =>
 });
 
 test("Cat Room keeps one Store entry and gives Store and milestones distinct pixel symbols", () => {
-  assert.equal((source.match(/accessibilityLabel="Open Cat Store"/g) ?? []).length, 1);
+  assert.equal((source.match(/accessibilityLabel=\{tr\("routes\.cat\.openCatStore\.1b66f"\)\}/g) ?? []).length, 1);
   assert.match(pixelScenesSource, /storeBuilding/);
   assert.match(pixelScenesSource, /storeAwning/);
   assert.match(pixelScenesSource, /medalDisc/);
@@ -82,14 +90,14 @@ test("food and treat thumbnails render objects without a kitten performer", () =
 });
 
 test("Items is a compact owned-object tray with reusable artwork and quantity badges", () => {
-  assert.match(source, /accessibilityLabel="Open Items"/);
+  assert.match(source, /accessibilityLabel=\{tr\("routes\.cat\.openItems\.1fe50"\)\}/);
   assert.match(source, /const \[itemsExpanded, setItemsExpanded\] = useState\(initialItemsExpanded\)/);
-  assert.match(source, /accessibilityLabel="Items tray"/);
+  assert.match(source, /accessibilityLabel=\{tr\("routes\.cat\.itemsTray\.6d332"\)\}/);
   assert.match(pixelScenesSource, /export function PixelCollectionIcon/);
   assert.match(source, /<PixelItemIcon itemId=\{item\.id\} size=\{48\} \/>/);
-  assert.match(source, /<Text style=\{styles\.itemTrayQuantityText\}>×\{quantity\}<\/Text>/);
+  assert.match(source, /<Text style=\{styles\.itemTrayQuantityText\}>×\{formatNumber\(quantity, currentLocale\(\)\)\}<\/Text>/);
   for (const section of ["Food", "Toys", "Furniture", "Activities"]) {
-    assert.match(source, new RegExp(`ItemTraySection label="${section}"`));
+    assert.ok(source.includes(`ItemTraySection label={tr("${catCopyKey(section)}")}`));
   }
   assert.doesNotMatch(source, /function Inventory|styles\.inventoryShelf|Your collection/);
   assert.doesNotMatch(source, /item\.name\.slice\(0, 1\)/);
@@ -101,9 +109,9 @@ test("Items is a compact owned-object tray with reusable artwork and quantity ba
 test("Cat Store keeps item imagery beside name, description, price, unlock, and ownership", () => {
   const store = source.slice(source.indexOf("function CatStore"), source.indexOf("function purchaseButtonLabel"));
   assert.match(store, /<PixelItemIcon itemId=\{item\.id\} size=\{64\} \/>/);
-  assert.match(store, /item\.name/);
-  assert.match(store, /item\.description/);
-  assert.match(store, /Unlocks at \$\{item\.unlockActiveDays\} active days/);
+  assert.match(store, /catItemName\(item\.id, tr\)/);
+  assert.match(store, /catItemDescription\(item\.id, tr\)/);
+  assert.match(store, /routes\.cat\.unlocksAtItemUnlockactivedaysActiveDays\.a5345", \{ count: item\.unlockActiveDays \}/);
   assert.match(store, /formatPoints\(item\.price\)/);
   assert.match(store, /purchaseButtonLabel\(availability\)/);
 });
@@ -123,13 +131,13 @@ test("approved furnishings are selectable and render as directly interactive roo
     "Scratching post in room",
     "Cat tree in room",
   ]) {
-    assert.match(source, new RegExp(label));
+    assert.ok(source.includes(catCopyKey(label)), `Missing localized Cat copy: ${label}`);
   }
   assert.match(source, /<FurnitureVisual\s+itemId=\{room\.selectedFurniture\?\.id\}\s+onPress=\{activatePlacedFurniture\}/);
-  assert.match(source, /accessibilityHint="Starts a nap"/);
-  assert.match(source, /accessibilityHint="Shows watch and nap choices"/);
-  assert.match(source, /accessibilityHint="Starts scratching"/);
-  assert.match(source, /accessibilityHint="Starts climbing and perching"/);
+  assert.match(source, /accessibilityHint=\{tr\("routes\.cat\.startsANap\.24deb"\)\}/);
+  assert.match(source, /accessibilityHint=\{tr\("routes\.cat\.showsWatchAndNapChoices\.bfb81"\)\}/);
+  assert.match(source, /accessibilityHint=\{tr\("routes\.cat\.startsScratching\.943ad"\)\}/);
+  assert.match(source, /accessibilityHint=\{tr\("routes\.cat\.startsClimbingAndPerching\.c3573"\)\}/);
 });
 
 test("owned Cat items route directly to existing interaction and placement handlers", () => {
@@ -147,8 +155,8 @@ test("owned Cat items route directly to existing interaction and placement handl
 });
 
 test("Cat Room keeps only Items and Store as top-level action controls", () => {
-  assert.match(source, /accessibilityLabel="Open Items"/);
-  assert.match(source, /accessibilityLabel="Open Cat Store"/);
+  assert.match(source, /accessibilityLabel=\{tr\("routes\.cat\.openItems\.1fe50"\)\}/);
+  assert.match(source, /accessibilityLabel=\{tr\("routes\.cat\.openCatStore\.1b66f"\)\}/);
   assert.match(source, /accessibilityState=\{\{ expanded: itemsExpanded \}\}/);
   assert.match(source, /style=\{styles\.floatingSheet\}/);
   assert.doesNotMatch(source, /CatInteractionCategory|InteractionCategoryButton|styles\.categoryRow/);
@@ -207,11 +215,11 @@ test("garden controls remain grouped and scene-aware", () => {
 test("Mobile Cat QA controls are __DEV__-only and feed the production room view", () => {
   assert.match(source, /catQaPreviewEnabled\(__DEV__\)/);
   assert.match(source, /\{__DEV__ && !visualPreview \? \(\s*<CatQaPreviewPanel/);
-  assert.match(source, /Cat QA · DEV ONLY/);
+  assert.match(source, /routes\.cat\.catQaDevOnly\.56f22/);
   assert.match(source, /accessibilityState=\{\{ expanded \}\}/);
-  assert.match(source, /Preview only\. Does not change your real account, points, inventory, or cloud data\./);
-  assert.match(source, /Preview: \{previewSummary\}/);
-  assert.match(source, /Reset Preview/);
+  assert.match(source, /routes\.cat\.previewOnlyDoesNotChangeYourReal\.09cfe/);
+  assert.match(source, /routes\.cat\.previewSummary", \{ summary: previewSummary \}/);
+  assert.match(source, /routes\.cat\.resetPreview\.12c3f/);
   assert.match(source, /createCatQaPreviewWorkspace\(localWorkspace, qaProjection\)/);
   assert.match(source, /getCatRoomView\(previewWorkspace, today\)/);
 
@@ -323,16 +331,16 @@ test("feeding reacts before the economic write and pending flags always clear", 
   assert.ok(remoteWrite > immediatePose);
   assert.doesNotMatch(source.slice(remoteWrite), /setPose\(foodPose/);
   assert.equal((source.match(/finally \{\s+setSavingId\(undefined\);\s+\}/g) ?? []).length, 3);
-  assert.match(source, /pendingItemId === item\.id\s+\? `Buying \$\{item\.name\}…`/);
-  assert.match(source, /queuedItemId === item\.id\s+\? "Waiting to sync…"/);
-  assert.match(source, /syncPending && availability === "available"\s+\? "Sync pending…"/);
+  assert.match(source, /pendingItemId === item\.id\s+\? tr\("routes\.cat\.buyingItemName\.03e0b"/);
+  assert.match(source, /queuedItemId === item\.id\s+\? tr\("routes\.cat\.waitingToSync\.5ee3e"/);
+  assert.match(source, /syncPending && availability === "available"\s+\? tr\("routes\.cat\.syncPending\.df6f4"/);
 });
 
 test("queued Cat economy messages distinguish offline, FIFO-blocked, and online wait states", () => {
   assert.match(source, /outcome === "queued-offline"/);
   assert.match(source, /outcome === "queued-blocked"/);
-  assert.match(source, /Purchase is saved and waiting to sync\./);
-  assert.match(source, /saved behind an earlier change and waiting to sync/);
+  assert.match(source, /routes\.cat\.purchaseIsSavedAndWaitingToSync\.55b57/);
+  assert.match(source, /routes\.cat\.itemNameIsSavedBehindAnEarlier\.45056/);
   assert.match(providerSource, /result\.queueReason === "offline"/);
   assert.match(providerSource, /result\.queueReason === "blocked-by-earlier"/);
   assert.doesNotMatch(
@@ -343,7 +351,7 @@ test("queued Cat economy messages distinguish offline, FIFO-blocked, and online 
 
 test("development sync diagnostics expose only safe failure and queue summaries", () => {
   assert.match(source, /__DEV__/);
-  assert.match(source, /Development sync diagnostic/);
+  assert.match(source, /routes\.cat\.developmentSyncDiagnostic\.d2a41/);
   assert.match(source, /formatMobileSyncDiagnostic\(sync\)/);
   assert.doesNotMatch(source, /console\.(?:log|warn|error)/);
 });
@@ -353,7 +361,7 @@ test("absence return copy and current interaction caption use separate surfaces"
   assert.match(source, /visual\.caption/);
   assert.match(source, /catReactionCaption\(pose, selectedFurnitureRef\.current\)/);
   assert.match(domainSource, /Nothing was lost/);
-  assert.match(source, /symbolic journey, not a literal kitten age/);
+  assert.match(source, /routes\.cat\.activeDaysAreASymbolicJourneyNot\.f4497/);
   assert.doesNotMatch(
     source,
     /Canonical balance|Read-only|Later Mobile work|economic architecture|M1E makes no/i,
@@ -372,7 +380,7 @@ test("touch wand play clamps targets, follows in bounded steps, pounces, and sto
   assert.match(source, /target: "wand"/);
   assert.match(source, /toggleWand/);
   assert.match(source, /settle\("room"\)/);
-  assert.match(source, /Moving teaser wand target/);
+  assert.match(source, /routes\.cat\.movingTeaserWandTarget\.8698f/);
 });
 
 test("React Native Animated keeps chase frames out of Cat screen React state", () => {
@@ -402,8 +410,8 @@ test("yarn and mouse use visible, meaningfully distinct sequences", () => {
   assert.match(source, /"anticipating" : index === 1 \? "yarn" : "sitting"/);
   assert.match(source, /sequence === "mouse"/);
   assert.match(source, /"anticipating" : index === 1 \? "walking" : "mouse"/);
-  assert.match(source, /Yarn ball in room/);
-  assert.match(source, /Toy mouse in room/);
+  assert.match(source, /routes\.cat\.yarnBallInRoom\.e9e6a/);
+  assert.match(source, /routes\.cat\.toyMouseInRoom\.4de57/);
   assert.match(source, /<PixelItemIcon itemId="yarn-toy" size=\{42\} \/>/);
   assert.match(source, /<PixelItemIcon itemId="toy-mouse" size=\{46\} \/>/);
   assert.match(pixelScenesSource, /function YarnVisual/);
@@ -456,7 +464,7 @@ test("tricks settle automatically and butterfly stays in an explicit garden scen
   assert.match(source, /sequence === "butterfly" \? "garden" : "room"/);
   assert.match(source, /activeActionRef\.current = scene === "garden" \? "garden" : undefined/);
   assert.match(source, /item\.id !== "butterfly" \|\| garden/);
-  assert.match(source, /Butterfly in garden/);
+  assert.match(source, /routes\.cat\.butterflyInGarden\.bc2d0/);
   assert.match(source, /ownsMouse=\{available\.mouse && !garden\}/);
   assert.match(source, /ownsYarn=\{available\.yarn && !garden\}/);
   assert.match(source, /gardenFloor/);

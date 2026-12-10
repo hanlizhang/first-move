@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
+import { m, renderMessage, type Message } from "../i18n/messages.ts";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -11,19 +14,20 @@ export const LEGAL_LINKS = {
 } as const;
 
 export function LegalLinksPanel() {
-  const [feedback, setFeedback] = useState<string>();
+  useI18n();
+  const [feedback, setFeedback] = useState<Message>();
 
   return (
     <View style={styles.section}>
-      <Label>Legal</Label>
-      <Heading>Legal and support</Heading>
+      <Label>{t("components.forms.legal.section")}</Label>
+      <Heading>{t("components.forms.legal.title")}</Heading>
       <View style={styles.rows}>
-        <LinkRow label="Privacy Policy" onPress={() => void open(LEGAL_LINKS.privacy)} />
-        <LinkRow label="Terms of Use" onPress={() => void open(LEGAL_LINKS.terms)} />
-        <LinkRow label="Support" onPress={() => void open(LEGAL_LINKS.support)} />
+        <LinkRow label={t("components.forms.legal.privacy")} onPress={() => void open(LEGAL_LINKS.privacy)} />
+        <LinkRow label={t("components.forms.legal.terms")} onPress={() => void open(LEGAL_LINKS.terms)} />
+        <LinkRow label={t("components.forms.legal.support")} onPress={() => void open(LEGAL_LINKS.support)} />
       </View>
       {feedback ? (
-        <Text accessibilityLiveRegion="polite" style={styles.feedback}>{feedback}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.feedback}>{renderMessage(feedback, t)}</Text>
       ) : null}
     </View>
   );
@@ -33,7 +37,7 @@ export function LegalLinksPanel() {
     try {
       await Linking.openURL(url);
     } catch {
-      setFeedback("This page could not be opened. Please try again.");
+      setFeedback(m("components.forms.legal.openFailed"));
     }
   }
 }

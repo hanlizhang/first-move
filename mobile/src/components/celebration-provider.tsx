@@ -1,3 +1,6 @@
+import { presentCelebration as celebrationPresentation, focusDurationSaved, positivePoints } from "../i18n/celebration-presenters.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import {
   AccessibilityInfo,
   Animated,
@@ -29,8 +32,6 @@ import {
   dismissCurrentCelebration,
   enqueueCelebrations,
   focusCompletionCelebration,
-  formatFocusDuration,
-  formatPositivePoints,
   setCelebrationQueueOwner,
   type CelebrationEvent,
   type CelebrationQueueState,
@@ -182,13 +183,15 @@ function CelebrationRenderer({
   forceReduceMotion: boolean;
   onDismiss(): void;
 }) {
+  const { t } = useI18n();
   const reduceMotion = useReduceMotion() || forceReduceMotion;
 
   if (!event) return null;
+  const presentation = celebrationPresentation(event, t);
   if (event.level === 1) {
     return (
       <PointsCelebration
-        event={event}
+        event={presentation}
         onDismiss={onDismiss}
         reduceMotion={reduceMotion}
       />
@@ -196,7 +199,7 @@ function CelebrationRenderer({
   }
   return (
     <BlockingCelebration
-      event={event}
+      event={presentation}
       onDismiss={onDismiss}
       reduceMotion={reduceMotion}
     />
@@ -286,7 +289,7 @@ function PointsCelebration({
         <ToastStepIcon />
         <Text style={styles.toastSource}>{event.sourceLabel}</Text>
         <Text style={styles.toastPoints}>
-          {formatPositivePoints(event.points ?? 0)}
+          {positivePoints(event.points ?? 0)}
         </Text>
       </Animated.View>
     </View>
@@ -304,6 +307,7 @@ function ToastStepIcon() {
 }
 
 function ActiveDayCelebration(props: CelebrationViewProps) {
+  useI18n();
   const { event, reduceMotion } = props;
   const firstMove = event.focus?.linkedFirstMove;
   return (
@@ -311,24 +315,24 @@ function ActiveDayCelebration(props: CelebrationViewProps) {
       <View style={styles.rewardHeading}>
         <Text style={styles.overlayLabel}>
           {firstMove
-            ? "First Move saved · Daily progress"
+            ? t("components.celebration.firstMoveDaily")
             : event.focus
-              ? "Focus saved · Daily progress"
-              : "Daily progress"}
+              ? t("components.celebration.focusDaily")
+              : t("components.celebration.dailyProgress")}
         </Text>
         <Text style={styles.activeDayTitle}>
           {firstMove
             ? event.focus?.outcome === "stopped"
-              ? "You stopped when you chose."
-              : "You made the first move."
-            : "You showed up today"}
+              ? t("components.celebration.stoppedWhenChose")
+              : t("components.celebration.madeFirstMove")
+            : t("components.celebration.showedUpToday")}
         </Text>
         <FirstMoveCelebrationContext event={event} />
       </View>
       <PixelStepScene reduceMotion={reduceMotion} variant="daily" />
       <View style={styles.primaryRewardGroup}>
         <Text style={styles.activeDayCount}>
-          Active Day +{event.activeDayDelta ?? 1}
+          {t("components.celebration.activeDayDelta", { count: event.activeDayDelta ?? 1 })}
         </Text>
         <SecondaryRewards event={event} includeActiveDay={false} />
       </View>
@@ -337,35 +341,36 @@ function ActiveDayCelebration(props: CelebrationViewProps) {
 }
 
 function FocusCompletionCelebration(props: CelebrationViewProps) {
+  useI18n();
   const { event, reduceMotion } = props;
   const stopped = event.focus?.outcome === "stopped";
   const firstMove = event.focus?.linkedFirstMove;
   return (
     <View style={styles.activeDayContent}>
       <View style={styles.rewardHeading}>
-        <Text style={styles.overlayLabel}>Focus saved</Text>
+        <Text style={styles.overlayLabel}>{t("components.celebration.focusSaved")}</Text>
         <Text style={styles.activeDayTitle}>
           {firstMove
             ? stopped
-              ? "You stopped when you chose."
-              : "You made the first move."
+              ? t("components.celebration.stoppedWhenChose")
+              : t("components.celebration.madeFirstMove")
             : stopped
-              ? "You stopped intentionally"
-              : "Session complete"}
+              ? t("components.celebration.stoppedIntentionally")
+              : t("components.celebration.sessionComplete")}
         </Text>
         <Text style={styles.focusSupport}>
           {firstMove && stopped
-            ? "Your time is saved."
+            ? t("components.celebration.timeSaved")
             : stopped
-            ? "Choosing to stop is still a deliberate step."
-            : "One focused step, finished."}
+            ? t("components.celebration.deliberateStop")
+            : t("components.celebration.focusedStepFinished")}
         </Text>
         <FirstMoveCelebrationContext event={event} />
       </View>
       <PixelStepScene reduceMotion={reduceMotion} variant="focus" />
       <View style={styles.primaryRewardGroup}>
         <Text style={styles.focusDuration}>
-          {formatFocusDuration(event.focus?.durationMs ?? 0).replace(".", "")}
+          {focusDurationSaved(event.focus?.durationMs ?? 0).replace(/[.。]$/, "")}
         </Text>
         <SecondaryRewards event={event} includeActiveDay />
       </View>
@@ -374,21 +379,22 @@ function FocusCompletionCelebration(props: CelebrationViewProps) {
 }
 
 function MilestoneCelebration(props: CelebrationViewProps) {
+  useI18n();
   const { event, reduceMotion } = props;
   const milestone = event.milestone;
   return (
     <View style={styles.milestoneContent}>
       <View style={styles.milestoneCopy}>
-        <Text style={styles.milestoneLabel}>Cat Room milestone</Text>
-        <Text style={styles.dayTitle}>Day {milestone?.day ?? event.activeDayTotal}</Text>
+        <Text style={styles.milestoneLabel}>{t("components.celebration.catMilestone")}</Text>
+        <Text style={styles.dayTitle}>{t("components.celebration.dayOrdinal", { day: milestone?.day ?? event.activeDayTotal ?? 0 })}</Text>
         <Text style={styles.milestoneTitle}>
-          {milestone?.chapter ?? "Something new for your kitten"}
+          {milestone?.chapter ?? t("components.celebration.somethingNew")}
         </Text>
       </View>
       <PixelStepScene reduceMotion={reduceMotion} variant="milestone" />
       <View style={styles.milestoneRewardGroup}>
         <Text style={styles.milestoneReward}>
-          {milestone?.reward ?? "Active Day milestone reached"}
+          {milestone?.reward ?? t("components.celebration.activeDayMilestone")}
         </Text>
         <FirstMoveCelebrationContext event={event} />
         <SecondaryRewards event={event} includeActiveDay />
@@ -404,20 +410,21 @@ function SecondaryRewards({
   event: CelebrationEvent;
   includeActiveDay: boolean;
 }) {
+  useI18n();
   const rewards = [
     event.focus && event.kind !== "focus-completion"
       ? event.focus.linkedFirstMove
         ? event.focus.outcome === "completed"
-          ? "First Move complete"
-          : "First Move saved"
+          ? t("components.celebration.firstMoveComplete")
+          : t("components.celebration.firstMoveSaved")
         : event.focus.outcome === "completed"
-          ? "Session complete"
-          : "Focus saved"
+          ? t("components.celebration.sessionComplete")
+          : t("components.celebration.focusSaved")
       : undefined,
     includeActiveDay && event.activeDayDelta
-      ? `Active Day +${event.activeDayDelta}`
+      ? t("components.celebration.activeDayDelta", { count: event.activeDayDelta })
       : undefined,
-    event.points ? formatPositivePoints(event.points) : undefined,
+    event.points ? positivePoints(event.points) : undefined,
   ].filter(Boolean);
   return rewards.length > 0 ? (
     <Text style={styles.supportingReward}>{rewards.join(" · ")}</Text>
@@ -450,6 +457,7 @@ function BlockingCelebrationFrame({
   children: ReactNode;
   tone: "daily" | "focus" | "milestone";
 }) {
+  useI18n();
   const summaryRef = useRef<View>(null);
   const [opacity] = useState(() => new Animated.Value(0));
   const [scale] = useState(() => new Animated.Value(reduceMotion ? 1 : 0.97));
@@ -519,7 +527,7 @@ function BlockingCelebrationFrame({
             {children}
           </View>
           <Pressable
-            accessibilityHint="Closes this celebration"
+            accessibilityHint={t("components.celebration.closeHint")}
             accessibilityRole="button"
             onPress={onDismiss}
             style={({ pressed }) => [
@@ -527,7 +535,7 @@ function BlockingCelebrationFrame({
               pressed && styles.continuePressed,
             ]}
           >
-            <Text style={styles.continueText}>Continue</Text>
+            <Text style={styles.continueText}>{t("components.celebration.continue")}</Text>
           </Pressable>
         </Animated.View>
       </SafeAreaView>

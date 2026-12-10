@@ -1,3 +1,8 @@
+import { translate as t } from "../i18n/i18n.ts";
+import { m, renderMessage, systemMessage, type Message } from "../i18n/messages.ts";
+import { habitScheduleLabel, weekdayLabel } from "../i18n/flow-presenters.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { directionLabel } from "../i18n/labels.ts";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -40,17 +45,10 @@ import {
 import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens.ts";
 
 const DEFAULT_WEEKDAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri"];
-const WEEKDAY_LABELS: Record<Weekday, string> = {
-  sun: "Sun",
-  mon: "Mon",
-  tue: "Tue",
-  wed: "Wed",
-  thu: "Thu",
-  fri: "Fri",
-  sat: "Sat",
-};
+
 
 export default function HabitsScreen() {
+  useI18n();
   const router = useRouter();
   const {
     auth,
@@ -67,7 +65,7 @@ export default function HabitsScreen() {
   const [scheduleKind, setScheduleKind] = useState<"daily" | "weekdays">("daily");
   const [weekdays, setWeekdays] = useState<Weekday[]>(DEFAULT_WEEKDAYS);
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<string | Message>("");
   const schedule: HabitSchedule | undefined =
     scheduleKind === "daily"
       ? { kind: "daily" }
@@ -77,72 +75,71 @@ export default function HabitsScreen() {
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="Habits">
-        <LoadingState label="Loading Habits from this device…" />
+      <Screen title={t("routes.habits.habits.45ab3")}>
+        <LoadingState label={t("routes.habits.loadingHabitsFromThisDevice.199d4")} />
       </Screen>
     );
   }
 
   return (
     <Screen
-      eyebrow="Today"
-      title="Habits"
-      description="Use a daily rhythm or choose specific weekdays. Check-ins use your current local date."
+      eyebrow={t("routes.habits.today.24345")}
+      title={t("routes.habits.habits.45ab3")}
+      description={t("routes.habits.useADailyRhythmOrChooseSpecific.ec2fc")}
     >
-      <SecondaryButton title="Back to Today" onPress={() => router.back()} />
+      <SecondaryButton title={t("routes.habits.backToToday.b4e79")} onPress={() => router.back()} />
       {localWorkspaceMessage ? (
         <Card tone="danger">
-          <Body>{localWorkspaceMessage}</Body>
+          <Body>{systemMessage(localWorkspaceMessage)}</Body>
         </Card>
       ) : null}
       {notice ? (
         <Card>
-          <Body>{notice}</Body>
+          <Body>{renderMessage(notice)}</Body>
         </Card>
       ) : null}
       {!workspaceEditable && auth.status === "authenticated" ? (
         <Card tone="warning">
-          <Label>Editing unavailable</Label>
+          <Label>{t("routes.habits.editingUnavailable.f31f6")}</Label>
           <Body>
-            Finish loading your account in Settings before changing Habits.
-          </Body>
+            {t("routes.habits.finishLoadingYourAccountInSettingsBefore.c6d36")} </Body>
         </Card>
       ) : null}
 
       <Card>
-        <Label>{editingId ? "Edit Habit" : "New Habit"}</Label>
-        <FormLabel>Habit title</FormLabel>
+        <Label>{editingId ? t("routes.habits.editHabit.4246d") : t("routes.habits.newHabit.bc5fe")}</Label>
+        <FormLabel>{t("routes.habits.habitTitle.f9978")}</FormLabel>
         <TitleInput
-          accessibilityLabel="Habit title"
+          accessibilityLabel={t("routes.habits.habitTitle.f9978")}
           onChangeText={setTitle}
-          placeholder="Take a short walk"
+          placeholder={t("routes.habits.takeAShortWalk.854f4")}
           value={title}
         />
         <DirectionPicker onSelect={setDirection} selected={direction} />
-        <FormLabel>Schedule</FormLabel>
+        <FormLabel>{t("routes.habits.schedule.0a8ad")}</FormLabel>
         <View accessibilityRole="radiogroup" style={styles.choiceList}>
           <SelectionButton
-            detail="Every local calendar day"
-            label="Daily"
+            detail={t("routes.habits.everyLocalCalendarDay.f86b3")}
+            label={t("routes.habits.daily.72829")}
             onPress={() => setScheduleKind("daily")}
             selected={scheduleKind === "daily"}
           />
           <SelectionButton
-            detail="Only the weekdays you choose"
-            label="Selected weekdays"
+            detail={t("routes.habits.onlyTheWeekdaysYouChoose.d2251")}
+            label={t("routes.habits.selectedWeekdays.b2b2e")}
             onPress={() => setScheduleKind("weekdays")}
             selected={scheduleKind === "weekdays"}
           />
         </View>
         {scheduleKind === "weekdays" ? (
           <>
-            <FormLabel>Weekdays</FormLabel>
+            <FormLabel>{t("routes.habits.weekdays.4ffc6")}</FormLabel>
             <View style={styles.weekdayRow}>
               {WEEKDAYS.map((weekday) => {
                 const selected = weekdays.includes(weekday);
                 return (
                   <Pressable
-                    accessibilityLabel={`${selected ? "Remove" : "Add"} ${WEEKDAY_LABELS[weekday]}`}
+                    accessibilityLabel={t("routes.habits.selectedRemoveAddWeekdayLabelsWeekday.89cd7", { action: selected ? t("routes.habits.remove.e9639") : t("routes.habits.add.61cc5"), weekday: weekdayLabel(weekday, t) })}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: selected }}
                     key={weekday}
@@ -159,7 +156,7 @@ export default function HabitsScreen() {
                         selected && styles.weekdayTextSelected,
                       ]}
                     >
-                      {WEEKDAY_LABELS[weekday]}
+                      {weekdayLabel(weekday, t)}
                     </Text>
                   </Pressable>
                 );
@@ -167,33 +164,32 @@ export default function HabitsScreen() {
             </View>
             {!weekdays.length ? (
               <Text accessibilityLiveRegion="polite" style={styles.validationText}>
-                Choose at least one weekday.
-              </Text>
+                {t("routes.habits.chooseAtLeastOneWeekday.b2f84")} </Text>
             ) : null}
           </>
         ) : null}
         <PrimaryButton
           disabled={saving || !workspaceEditable || !title.trim() || !schedule}
-          title={editingId ? "Save Habit changes" : "Create Habit"}
+          title={editingId ? t("routes.habits.saveHabitChanges.faee7") : t("routes.habits.createHabit.9bac0")}
           onPress={() => void submitHabit()}
         />
         {editingId ? (
           <SecondaryButton
             disabled={saving}
-            title="Cancel editing"
+            title={t("routes.habits.cancelEditing.26bbc")}
             onPress={resetEditor}
           />
         ) : null}
       </Card>
 
       <View style={styles.sectionHeader}>
-        <Label>Active Habits</Label>
+        <Label>{t("routes.habits.activeHabits.f69e2")}</Label>
         <Text style={styles.count}>{localWorkspace.habits.length}</Text>
       </View>
       {localWorkspace.habits.length === 0 ? (
         <Card>
-          <Heading>No Habits yet</Heading>
-          <Body muted>Keep the first one light and forgiving.</Body>
+          <Heading>{t("routes.habits.noHabitsYet.d4081")}</Heading>
+          <Body muted>{t("routes.habits.keepTheFirstOneLightAndForgiving.e2fb6")}</Body>
         </Card>
       ) : (
         localWorkspace.habits.map((habit) => (
@@ -207,8 +203,8 @@ export default function HabitsScreen() {
               void saveChange(
                 (state) => toggleHabitCompletion(state, habit.id, today),
                 !isHabitActive(habit, today)
-                  ? "Habit check-in removed for today."
-                  : "Habit checked for today.",
+                  ? m("routes.habits.habitCheckInRemovedForToday.d13ae")
+                  : m("routes.habits.habitCheckedForToday.6bc51"),
               )
             }
             today={today}
@@ -227,7 +223,7 @@ export default function HabitsScreen() {
         editing
           ? editHabit(state, editing, { title, direction, schedule })
           : addHabit(state, { title, direction, schedule }),
-      editing ? "Habit changes saved." : "Habit created.",
+      editing ? m("routes.habits.habitChangesSaved.c45d7") : m("routes.habits.habitCreated.ebcc5"),
     );
     if (changed) resetEditor();
   }
@@ -265,17 +261,17 @@ export default function HabitsScreen() {
 
   function confirmDelete(habit: Habit): void {
     Alert.alert(
-      "Delete this Habit?",
-      "It will leave the active list. Existing Focus history keeps its stable relationship ID.",
+      t("routes.habits.deleteThisHabit.002e3"),
+      t("routes.habits.itWillLeaveTheActiveListExisting.28a8d"),
       [
-        { text: "Keep Habit", style: "cancel" },
+        { text: t("routes.habits.keepHabit.af33b"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("routes.habits.delete.f6fdb"),
           style: "destructive",
           onPress: () => {
             void saveChange(
               (state) => softDeleteHabit(state, habit.id),
-              "Habit removed from the active list.",
+              m("routes.habits.habitRemovedFromTheActiveList.4e368"),
             ).then((changed) => {
               if (changed && editingId === habit.id) resetEditor();
             });
@@ -287,7 +283,7 @@ export default function HabitsScreen() {
 
   async function saveChange(
     recipe: (state: AppState) => AppState,
-    successNotice: string,
+    successNotice: Message,
   ): Promise<boolean> {
     if (saving) return false;
     setSaving(true);
@@ -300,7 +296,7 @@ export default function HabitsScreen() {
     });
     setSaving(false);
     if (next && changed) setNotice(successNotice);
-    else if (next) setNotice("That Habit change is no longer available. Nothing was changed.");
+    else if (next) setNotice(m("routes.habits.thatHabitChangeIsNoLongerAvailable.04cfc"));
     return Boolean(next && changed);
   }
 }
@@ -328,8 +324,8 @@ function EditableHabitCard({
         <View style={styles.itemText}>
           <Heading>{habit.title}</Heading>
           <Body muted>
-            {habit.direction} · {scheduleLabel(habit.schedule)}
-            {!scheduled ? " · Not scheduled today" : ""}
+            {directionLabel(habit.direction, t)} · {habitScheduleLabel(habit.schedule, t)}
+            {!scheduled ? t("routes.habits.notScheduledToday.12556") : ""}
           </Body>
         </View>
         <HabitCheckButton
@@ -342,15 +338,15 @@ function EditableHabitCard({
       </View>
       <View style={styles.actionRow}>
         <SecondaryButton
-          accessibilityLabel={`Edit ${habit.title}`}
+          accessibilityLabel={t("routes.habits.editHabitTitle.b7440", { title: habit.title })}
           disabled={disabled}
-          title="Edit"
+          title={t("routes.habits.edit.53016")}
           onPress={onEdit}
         />
         <SecondaryButton
-          accessibilityLabel={`Delete ${habit.title}`}
+          accessibilityLabel={t("routes.habits.deleteHabitTitle.03bf6", { title: habit.title })}
           disabled={disabled}
-          title="Delete"
+          title={t("routes.habits.delete.f6fdb")}
           onPress={onDelete}
         />
       </View>
@@ -375,8 +371,8 @@ function HabitCheckButton({
     <Pressable
       accessibilityLabel={
         scheduled
-          ? `${completed ? "Uncheck" : "Check"} ${label} for today`
-          : `${label} is not scheduled today`
+          ? t("routes.habits.completedUncheckCheckLabelForToday.f01cb", { action: completed ? t("routes.habits.uncheck.35e11") : t("routes.habits.check.4b5e8"), label })
+          : t("routes.habits.labelIsNotScheduledToday.fb9b8", { label })
       }
       accessibilityRole="checkbox"
       accessibilityState={{ checked: completed, disabled }}
@@ -390,17 +386,13 @@ function HabitCheckButton({
       ]}
     >
       <Text style={[styles.completionText, completed && styles.completionTextSelected]}>
-        {!scheduled ? "Not today" : completed ? "Checked today" : "Check today"}
+        {!scheduled ? t("routes.habits.notToday.80bed") : completed ? t("routes.habits.checkedToday.5537e") : t("routes.habits.checkToday.ae613")}
       </Text>
     </Pressable>
   );
 }
 
-function scheduleLabel(schedule: HabitSchedule): string {
-  return schedule.kind === "daily"
-    ? "Daily"
-    : schedule.weekdays.map((weekday) => WEEKDAY_LABELS[weekday]).join(", ");
-}
+
 
 const styles = StyleSheet.create({
   choiceList: { gap: spacing.sm },
