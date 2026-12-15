@@ -1,3 +1,4 @@
+import { componentsResources } from "./i18n/resources/components.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -94,7 +95,9 @@ test("blocking celebrations expose a coherent summary and accessible Continue", 
   assert.match(providerSource, /AccessibilityInfo\.setAccessibilityFocus/);
   assert.match(providerSource, /accessibilityViewIsModal/);
   assert.match(providerSource, /accessibilityRole="button"/);
-  assert.match(providerSource, />Continue</);
+  assert.match(providerSource, /t\("components.celebration.continue"\)/);
+  assert.equal(componentsResources.en["components.celebration.continue"], "Continue");
+  assert.equal(componentsResources["zh-Hans"]["components.celebration.continue"], "继续");
 });
 
 test("the provider surrounds app state and derives only after a successful action mutation", () => {
@@ -136,4 +139,16 @@ test("Celebration QA is development-only and has no durable mutation path", () =
     qaSource,
     /updateLocalWorkspace|buyCatItem|feedCatFood|AsyncStorage|syncRuntime|inventory\.items|progress\./,
   );
+});
+
+
+test("language presentation leaves celebration sound and timer identity unchanged", () => {
+  const renderer = providerSource.slice(providerSource.indexOf("function CelebrationRenderer"), providerSource.indexOf("function BlockingCelebration("));
+  assert.match(renderer, /const \{ t \} = useI18n\(\)/);
+  assert.match(renderer, /const presentation = celebrationPresentation\(event, t\)/);
+  assert.match(providerSource, /queue\.ownerKey \?\? "preview".*queue\.current\.id/);
+  assert.match(providerSource, /\[soundKey, presentCelebration\]/);
+  assert.match(providerSource, /\[event\.id, onDismiss, opacity, reduceMotion, rise, scale\]/);
+  assert.match(providerSource, /\[event\.id, opacity, reduceMotion, scale\]/);
+  assert.doesNotMatch(providerSource, /enqueue.*presentation|id:.*locale/);
 });

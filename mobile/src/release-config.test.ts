@@ -9,18 +9,23 @@ const eas = JSON.parse(
   readFileSync(new URL("../eas.json", import.meta.url), "utf8"),
 );
 
-test("the first public iOS identity keeps the established application identifiers", () => {
+test("iOS 1.0.1 (3) keeps the established application identifiers", () => {
   assert.equal(app.expo.name, "First Move: Start Small");
   assert.equal(app.expo.slug, "first-move-mobile");
   assert.equal(app.expo.scheme, "firstmove");
   assert.equal(app.expo.ios.bundleIdentifier, "app.firstmove.mobile");
   assert.equal(app.expo.android.package, "app.firstmove.mobile");
-  assert.equal(app.expo.version, "1.0.0");
-  assert.equal(app.expo.ios.buildNumber, "2");
+  assert.equal(app.expo.version, "1.0.1");
+  assert.equal(app.expo.ios.buildNumber, "3");
 });
 
-test("the first public iOS release is iPhone-only", () => {
+test("the iOS release remains iPhone-only", () => {
   assert.equal(app.expo.ios.supportsTablet, false);
+});
+
+test("the iOS localization plugin declares English and Simplified Chinese", () => {
+  const localization = app.expo.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "expo-localization");
+  assert.deepEqual(localization?.[1]?.supportedLocales?.ios, ["en", "zh-Hans"]);
 });
 
 test("iOS store builds use the production EAS environment without embedded values", () => {

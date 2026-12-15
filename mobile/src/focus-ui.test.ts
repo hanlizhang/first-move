@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { getTranslator, type TranslationKey } from "./i18n/i18n.ts";
+import { newFocusLabel } from "./i18n/flow-presenters.ts";
 
-import { DIRECTIONS, FOCUS_COUNTDOWN_PRESETS } from "./domain/models.ts";
+
+import { createEmptyState, DIRECTIONS, FOCUS_COUNTDOWN_PRESETS } from "./domain/models.ts";
+import { buildFocusLinkOptions, findFocusLinkOption, focusLinkFields } from "./domain/focus.ts";
+import { startCountdown, startStopwatch } from "./domain/sessions.ts";
+
+function assertCopy(source: string, key: TranslationKey, english: string): void {
+  assert.ok(source.includes(`"${key}"`), `Route must render ${key}`);
+  assert.equal(getTranslator("en")(key), english);
+  assert.notEqual(getTranslator("zh-Hans")(key), english);
+}
 
 const source = readFileSync(
   new URL("./app/(tabs)/focus.tsx", import.meta.url),
@@ -22,13 +33,13 @@ const tabsSource = readFileSync(
 );
 
 test("a pending First Move is primary while every existing Focus entry path remains available", () => {
-  assert.match(source, /YOUR FIRST MOVE/);
-  assert.match(source, /Start this move/);
-  assert.match(source, /Start a different focus/);
+  assertCopy(source, "routes.focus.yourFirstMove.14a76", "YOUR FIRST MOVE");
+  assertCopy(source, "routes.focus.startThisMove.f9f4e", "Start this move");
+  assertCopy(source, "routes.focus.startADifferentFocus.ab3d6", "Start a different focus");
   assert.match(source, /type FocusSetupMode = "countdown" \| "stopwatch"/);
-  assert.match(source, /accessibilityLabel="Start countdown focus"/);
-  assert.match(source, /accessibilityLabel="Start stopwatch focus"/);
-  assert.equal((source.match(/title="Start Focus"/g) ?? []).length, 2);
+  assertCopy(source, "routes.focus.startCountdownFocus.e229d", "Start countdown focus");
+  assertCopy(source, "routes.focus.startStopwatchFocus.ea30b", "Start stopwatch focus");
+  assert.equal((source.match(/title=\{t\("routes\.focus\.startFocus\.ad2ee"\)\}/g) ?? []).length, 2);
   const idleCompositionStart = source.indexOf(
     "{pendingIntent ?",
     source.indexOf("return (", source.indexOf("if (localWorkspaceStatus")),
@@ -62,7 +73,7 @@ test("Start this move inherits wording, Direction, duration, and intent through 
   assert.match(pendingCard, /\{intent\.moveText\}/);
   assert.match(
     pendingCard,
-    /\{intent\.direction\} · \{intent\.intendedDurationMinutes\} min/,
+    /directionLabel\(intent\.direction, t\)[\s\S]*?routes\.focus\.minuteDuration[\s\S]*?count: intent\.intendedDurationMinutes/,
   );
   assert.match(pendingCard, /<PixelFocusRing/);
   assert.match(pendingCard, /size=\{ringSize\}/);
@@ -81,15 +92,15 @@ test("linked active Focus keeps the timer and First Move context dominant", () =
     source.indexOf("function ActiveSessionCard"),
     source.indexOf("function countdownProgress"),
   );
-  assert.ok(active.indexOf("YOUR FIRST MOVE") < active.indexOf("{session.label}"));
+  assert.ok(active.indexOf("routes.focus.yourFirstMove.14a76") < active.indexOf("{session.label}"));
   assert.ok(active.indexOf("{session.label}") < active.indexOf("<PixelFocusRing"));
   assert.ok(active.indexOf("{session.label}") < active.indexOf('pose="sleeping"'));
   assert.match(active, /session\.linkedIntentId/);
-  assert.match(active, /\{session\.direction\}/);
+  assert.match(active, /directionLabel\(session\.direction, t\)/);
   assert.match(active, /session\.targetDurationMinutes/);
   assert.match(active, /numberOfLines=\{2\}/);
-  assert.match(active, />Stop and save</);
-  assert.match(active, />Cancel this session</);
+  assertCopy(active, "routes.focus.stopAndSave.4c004", "Stop and save");
+  assertCopy(active, "routes.focus.cancelThisSession.d7b11", "Cancel this session");
   assert.match(source, /activeSessionInfo:[\s\S]*?width: "100%"/);
   assert.match(source, /activeSessionTitle:[\s\S]*?width: "100%"/);
   assert.equal((source.match(/style=\{styles\.focusSleepingKitten\}/g) ?? []).length, 4);
@@ -97,12 +108,12 @@ test("linked active Focus keeps the timer and First Move context dominant", () =
 
 test("linked results offer Done, Keep going, and Another First Move without a second timer", () => {
   assert.match(source, /function LinkedFirstMoveResult/);
-  assert.match(source, /You made the first move\./);
-  assert.match(source, /You stopped when you chose\. Your time is saved\./);
-  assert.match(source, /Actual focus time/);
-  assert.match(source, /title="Done"/);
-  assert.match(source, /title="Keep going"/);
-  assert.match(source, /title="Another First Move"/);
+  assertCopy(source, "routes.focus.youMadeTheFirstMove.c7e68", "You made the first move.");
+  assertCopy(source, "routes.focus.youStoppedWhenYouChoseYourTime.5930e", "You stopped when you chose. Your time is saved.");
+  assert.match(source, /routes\.focus\.actualFocusTimeFormatdurationSessionActualelapsedms\.e7691/);
+  assertCopy(source, "routes.focus.done.e9b45", "Done");
+  assertCopy(source, "routes.focus.keepGoing.6902b", "Keep going");
+  assertCopy(source, "routes.focus.anotherFirstMove.6490d", "Another First Move");
   assert.match(source, /acknowledgeSession\(state, linkedResultSession\.id, current\)/);
   assert.match(source, /continueLinkedSession\(state, linkedResultSession\.id, current\)/);
   assert.match(source, /router\.push\("\/\(tabs\)\/first-moves"\)/);
@@ -110,8 +121,8 @@ test("linked results offer Done, Keep going, and Another First Move without a se
 });
 
 test("linked completion reuses one celebration overlay and preserves owner persistence boundaries", () => {
-  assert.match(celebrationSource, /You made the first move\./);
-  assert.match(celebrationSource, /You stopped when you chose\./);
+  assertCopy(celebrationSource, "components.celebration.madeFirstMove", "You made the first move.");
+  assertCopy(celebrationSource, "components.celebration.stoppedWhenChose", "You stopped when you chose.");
   assert.match(celebrationSource, /FirstMoveCelebrationContext/);
   assert.equal((celebrationSource.match(/<Modal/g) ?? []).length, 1);
   assert.doesNotMatch(source, /<Modal|AsyncStorage|localWorkspaceKey|cloudCacheKey/);
@@ -119,9 +130,9 @@ test("linked completion reuses one celebration overlay and preserves owner persi
 });
 
 test("Mobile Focus makes persistence automatic and review optional", () => {
-  assert.match(source, /Actual focus time/);
-  assert.match(source, /Edit details/);
-  assert.match(source, /Save changes/);
+  assert.match(source, /routes\.focus\.actualFocusTimeFormatdurationSessionActualelapsedms\.e7691/);
+  assertCopy(source, "routes.focus.editDetails.4173a", "Edit details");
+  assertCopy(source, "routes.focus.saveChanges.17935", "Save changes");
   assert.doesNotMatch(source, /Save session/);
   assert.doesNotMatch(source, /Saved automatically/);
 });
@@ -149,15 +160,15 @@ test("Focus links use the current owner workspace without exposing sync internal
 test("Focus uses one compact searchable linked-item field", () => {
   assert.match(source, /FocusLinkPicker/);
   assert.doesNotMatch(source, /function LinkPicker/);
-  assert.match(pickerSource, /Search Tasks and Habits/);
-  assert.match(pickerSource, /No linked item/);
-  assert.match(pickerSource, /Tasks/);
-  assert.match(pickerSource, /Habits/);
-  assert.match(pickerSource, /Selected/);
-  assert.match(source, /Current linked item retained/);
+  assertCopy(pickerSource, "components.forms.focusLink.searchA11y", "Search Tasks and Habits");
+  assertCopy(pickerSource, "components.forms.focusLink.none", "No linked item");
+  assertCopy(pickerSource, "components.forms.focusLink.tasks", "Tasks");
+  assertCopy(pickerSource, "components.forms.focusLink.habits", "Habits");
+  assertCopy(pickerSource, "components.forms.focusLink.selected", "Selected");
+  assertCopy(source, "routes.focus.currentLinkedItemRetained.6dc90", "Current linked item retained");
   assert.doesNotMatch(pickerSource, /Current relationship|Unavailable for new links/);
   assert.doesNotMatch(pickerSource, /standalone|Session/);
-  assert.match(pickerSource, /continue without a link/i);
+  assertCopy(pickerSource, "components.forms.focusLink.withoutLink", "Continue without a link");
 });
 
 test("idle Focus uses one accessible mode selector and preserves both setup states", () => {
@@ -187,12 +198,12 @@ test("idle Focus centers the shared ring and Start action before secondary confi
   assert.doesNotMatch(source, /activePresentation/);
   assert.match(countdown, /size=\{ringSize\}/);
   assert.match(countdown, /value=\{duration === undefined \? "--:--" : formatDuration\(duration \* 60_000\)\}/);
-  assert.ok(countdown.indexOf("<PixelFocusRing") < countdown.indexOf('title="Start Focus"'));
-  assert.ok(countdown.indexOf('title="Start Focus"') < countdown.indexOf("secondaryConfiguration"));
-  assert.ok(countdown.indexOf('label="Edit focus"') < countdown.indexOf("FOCUS_COUNTDOWN_PRESETS.map"));
-  assert.match(countdown, /accessibilityLabel=\{`Edit focus\. \$\{duration === undefined/);
-  assert.match(countdown, /`\$\{duration\} minutes\. Countdown`/);
-  assert.ok(countdown.indexOf("FOCUS_COUNTDOWN_PRESETS.map") < countdown.indexOf(">Mode</Text>"));
+  assert.ok(countdown.indexOf("<PixelFocusRing") < countdown.indexOf("routes.focus.startFocus.ad2ee"));
+  assert.ok(countdown.indexOf("routes.focus.startFocus.ad2ee") < countdown.indexOf("secondaryConfiguration"));
+  assert.ok(countdown.indexOf("routes.focus.editFocus.7186c") < countdown.indexOf("FOCUS_COUNTDOWN_PRESETS.map"));
+  assert.match(countdown, /accessibilityLabel=\{t\("routes\.focus\.editFocusDurationUndefinedCheckCustomTime\.3581c", \{ durationDescription: duration === undefined/);
+  assert.match(countdown, /t\("routes\.focus\.durationMinutesCountdown\.12897", \{ count: duration \}\)/);
+  assert.ok(countdown.indexOf("FOCUS_COUNTDOWN_PRESETS.map") < countdown.indexOf("routes.focus.mode.a7b93"));
   assert.match(countdown, /pose="sleeping"/);
   assert.match(source, /focusPageContent:[\s\S]*?alignItems: "center"/);
   assert.match(source, /timerPresentation:[\s\S]*?alignItems: "center"/);
@@ -224,7 +235,7 @@ test("normal Focus states use a fixed page and only exceptional content can scro
   assert.match(source, /const requiresFocusOverflow = fontScale > 1\.3 \|\| viewportHeight < 600/);
   assert.match(page, /scroll \? \([\s\S]*?<ScrollView/);
   assert.match(page, /:\s*\(\s*<View style=\{styles\.focusPageContent\}>/);
-  assert.match(source, /title=\{openSession \? undefined : "Focus"\}/);
+  assert.match(source, /title=\{openSession \? undefined : t\("routes\.focus\.focus\.fe7f5"\)\}/);
   assert.match(source, /\{notice && !openSession \?/);
   assert.match(source, /numberOfLines=\{3\}/);
   assert.match(source, /configurationScroller: \{ flexShrink: 1, maxHeight: 260 \}/);
@@ -237,9 +248,9 @@ test("Countdown keeps every preset, secondary custom input, and existing start s
   assert.match(source, /FOCUS_COUNTDOWN_PRESETS\.map/);
   assert.match(source, /<ChoiceButton\s+balanced\s+compact/);
   assert.match(source, /choiceBalanced: \{ flexBasis: "29%", flexGrow: 1 \}/);
-  assert.match(source, /label=\{`\$\{minutes\} min`\}/);
-  assert.match(source, /label="Custom"/);
-  assert.match(source, /summary=\{customMinutes && customDuration \? `\$\{customDuration\} min` : undefined\}/);
+  assert.match(source, /label=\{t\("routes\.focus\.minutesMin\.d039e", \{ count: minutes \}\)\}/);
+  assertCopy(source, "routes.focus.custom.081ae", "Custom");
+  assert.match(source, /summary=\{customMinutes && customDuration \? t\("routes\.focus\.customdurationMin\.29684", \{ count: customDuration \}\) : undefined\}/);
   assert.match(source, /parseFocusDurationInput\(customMinutes\)/);
   assert.match(source, /disabled=\{disabled \|\| duration === undefined\}/);
   assert.match(source, /durationMinutes: duration/);
@@ -254,10 +265,10 @@ test("optional setup details retain title, linked item, and all compact Directio
     "Intentional Entertainment",
     "Rest",
   ]);
-  assert.match(source, /label="Details"/);
+  assertCopy(source, "routes.focus.details.dc3de", "Details");
   assert.match(source, /function SetupDetails/);
-  assert.match(source, /Activity title \(optional\)/);
-  assert.match(source, /Link to a Task or Habit \(optional\)/);
+  assertCopy(source, "routes.focus.activityTitleOptional.5eebc", "Activity title (optional)");
+  assertCopy(source, "routes.focus.linkToATaskOrHabitOptional.17aa9", "Link to a Task or Habit (optional)");
   assert.match(source, /<DirectionPicker compact/);
   assert.match(source, /DIRECTIONS\.map/);
   assert.match(source, /choiceCompact/);
@@ -273,11 +284,11 @@ test("generic Focus configuration is clearly exposed as an edit action", () => {
     source.indexOf("function StopwatchSetup"),
     source.indexOf("function SetupDetails"),
   );
-  assert.match(countdown, /label="Edit focus"/);
-  assert.match(countdown, /summary=\{duration === undefined \? "Check custom time" : `\$\{duration\} min · Countdown`\}/);
-  assert.match(stopwatch, /label="Edit focus"/);
-  assert.match(stopwatch, /accessibilityLabel="Edit focus\. Stopwatch"/);
-  assert.match(stopwatch, /summary="Stopwatch"/);
+  assertCopy(countdown, "routes.focus.editFocus.7186c", "Edit focus");
+  assert.match(countdown, /summary=\{duration === undefined \? t\("routes\.focus\.checkCustomTime\.d1842"\) : t\("routes\.focus\.durationMinCountdown\.a798c", \{ count: duration \}\)\}/);
+  assertCopy(stopwatch, "routes.focus.editFocus.7186c", "Edit focus");
+  assertCopy(stopwatch, "routes.focus.editFocusStopwatch.8a9a2", "Edit focus. Stopwatch");
+  assertCopy(stopwatch, "routes.focus.stopwatch.15bd6", "Stopwatch");
   assert.doesNotMatch(source, /Duration · Mode · Details|Mode · Details/);
 });
 
@@ -290,10 +301,59 @@ test("Focus setup prioritizes Start and removes implementation copy", () => {
     source.indexOf("function StopwatchSetup"),
     source.indexOf("function SetupDetails"),
   );
-  assert.ok(countdown.indexOf('title="Start Focus"') < countdown.indexOf("<DetailsDisclosure"));
-  assert.ok(stopwatch.indexOf('title="Start Focus"') < stopwatch.indexOf("<DetailsDisclosure"));
+  assert.ok(countdown.indexOf("routes.focus.startFocus.ad2ee") < countdown.indexOf("<DetailsDisclosure"));
+  assert.ok(stopwatch.indexOf("routes.focus.startFocus.ad2ee") < stopwatch.indexOf("<DetailsDisclosure"));
   assert.doesNotMatch(source, />Standalone<|"Standalone|ActivityIntent relationship|Session engine|saved local Session|Relationship"/);
   assert.match(source, /startCountdown\(state, input, current, undefined, references\)/);
   assert.match(source, /startStopwatch\(state, input, current, undefined, references\)/);
   assert.match(source, /startCountdownFromIntent\(state, pendingIntent\.id, current\)/);
+});
+
+test("only new unnamed Focus sessions use a translated default", () => {
+  const en = getTranslator("en");
+  const zh = getTranslator("zh-Hans");
+  assert.equal(newFocusLabel("", "countdown", en), "Focus time");
+  assert.equal(newFocusLabel("", "stopwatch", en), "Tracked time");
+  assert.equal(newFocusLabel("", "countdown", zh), "专注时间");
+  assert.equal(newFocusLabel("", "stopwatch", zh), "记录时间");
+  for (const label of ["Focus time", "我的任务", "  personal wording  "]) {
+    assert.equal(newFocusLabel(label, "countdown", zh), label);
+    assert.equal(newFocusLabel(label, "stopwatch", en), label);
+  }
+  assert.equal((source.match(/label: newFocusLabel\(/g) ?? []).length, 2);
+  assert.match(source, /useState\(session\.label\)/);
+  assert.match(source, /\{session\.label\}/);
+  assert.match(source, /renderMessage\(notice\)/);
+  assert.match(source, /renderMessage\(error\)/);
+});
+
+test("blank linked Focus titles retain the Task or Habit title in either mode and language", () => {
+  const timestamp = "2026-12-10T12:00:00.000Z";
+  const state = createEmptyState();
+  state.tasks = [{
+    id: "test-task", title: "My own Task title", direction: "Work & Study", order: 0,
+    createdAt: timestamp, updatedAt: timestamp, completedOn: [],
+  }];
+  state.habits = [{
+    id: "test-habit", title: "我自己写的习惯", direction: "Daily Life", schedule: { kind: "daily" },
+    createdAt: timestamp, updatedAt: timestamp, completedOn: [],
+  }];
+  const options = buildFocusLinkOptions(state, "2026-12-10");
+  for (const option of options) {
+    for (const mode of ["countdown", "stopwatch"] as const) {
+      for (const language of ["en", "zh-Hans"] as const) {
+        for (const inputLabel of ["", "   "]) {
+          const label = newFocusLabel(inputLabel, mode, getTranslator(language), findFocusLinkOption(options, option.key)?.title);
+          const input = { label, direction: option.direction, ...focusLinkFields(option.key) };
+          const next = mode === "countdown"
+            ? startCountdown(state, { ...input, durationMinutes: 2 }, Date.parse(timestamp), () => "session")
+            : startStopwatch(state, input, Date.parse(timestamp), () => "session");
+          assert.equal(next.sessions[0]?.label, option.title);
+          assert.equal(next.sessions[0]?.linkedTaskId ?? next.sessions[0]?.linkedHabitId, option.id);
+        }
+        assert.equal(newFocusLabel("My override", mode, getTranslator(language), option.title), "My override");
+      }
+    }
+  }
+  assert.equal((source.match(/newFocusLabel\(label, "(?:countdown|stopwatch)", t, findFocusLinkOption\(linkOptions, linkKey\)\?\.title\)/g) ?? []).length, 2);
 });

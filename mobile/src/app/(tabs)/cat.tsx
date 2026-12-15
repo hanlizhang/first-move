@@ -1,3 +1,8 @@
+import { m, renderMessage, systemMessage, type Message } from "../../i18n/messages.ts";
+import { catItemName, catItemNameMessage, catItemDescription, catStage, catGrowthDescription, catUnlockLabel, catCaptionFromEnglish } from "../../i18n/labels.ts";
+import { formatNumber } from "../../i18n/formatters.ts";
+import { translate as tr, currentLocale } from "../../i18n/i18n.ts";
+import { useI18n } from "../../i18n/use-i18n.ts";
 import {
   useCallback,
   useEffect,
@@ -88,7 +93,6 @@ import {
 import {
   CAT_STORE_CATEGORIES,
   CAT_STORE_ITEMS,
-  catItem,
   isCatItemId,
   isCatItemUnlocked,
   type CatCatalogItem,
@@ -154,6 +158,7 @@ const MOBILE_TREE_STEPS = catTreePlacementSteps();
 const MOBILE_BUTTERFLY_STEPS = catButterflyFollowSteps();
 
 export default function CatScreen() {
+  useI18n();
   const { height: windowHeight } = useWindowDimensions();
   const { visualPreview } = useLocalSearchParams<{ visualPreview?: string }>();
   const {
@@ -181,7 +186,7 @@ export default function CatScreen() {
     itemId: string;
     lastSuccessfulSyncAt?: string;
   }>();
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Message>("");
   const [qaPreviewActiveDay, setQaPreviewActiveDay] = useState<CatQaPreviewDay>();
   const [qaPreviewOwnedItemIds, setQaPreviewOwnedItemIds] = useState<CatItemId[]>([]);
   const [qaPreviewFurnitureId, setQaPreviewFurnitureId] = useState<CatItemId | null>();
@@ -324,15 +329,15 @@ export default function CatScreen() {
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="Cat Room">
-        <LoadingState label="Opening the Cat Room…" />
+      <Screen title={tr("routes.cat.catRoom.4e012")}>
+        <LoadingState label={tr("routes.cat.openingTheCatRoom.5c1f0")} />
       </Screen>
     );
   }
 
   async function buy(item: CatCatalogItem) {
     if (qaPreviewActive) {
-      setNotice("QA preview is transient. Use the ownership controls to preview this item.");
+      setNotice(m("routes.cat.qaPreviewIsTransientUseTheOwnership.38e1e"));
       return;
     }
     setSavingId(item.id);
@@ -384,8 +389,8 @@ export default function CatScreen() {
       setQaPreviewFurnitureId(itemId ?? null);
       setNotice(
         itemId
-          ? `${catItem(itemId)?.name ?? "Furniture"} is temporarily shown for QA.`
-          : "The furnishing is temporarily hidden for QA.",
+          ? m("routes.cat.catitemItemidNameFurnitureIsTemporarilyShown.83e70", { itemName: catItemNameMessage(itemId) })
+          : m("routes.cat.theFurnishingIsTemporarilyHiddenForQa.504be"),
       );
       return;
     }
@@ -397,9 +402,9 @@ export default function CatScreen() {
       setNotice(
         next
           ? itemId
-            ? `${catItem(itemId)?.name ?? "Furniture"} is now in the room.`
-            : "The room has a little more open space."
-          : "That room choice could not be saved yet.",
+            ? m("routes.cat.catitemItemidNameFurnitureIsNowIn.b8fdd", { itemName: catItemNameMessage(itemId) })
+            : m("routes.cat.theRoomHasALittleMoreOpen.e3f0c")
+          : m("routes.cat.thatRoomChoiceCouldNotBeSaved.687aa"),
       );
     } finally {
       setSavingId(undefined);
@@ -437,22 +442,22 @@ export default function CatScreen() {
   const statusNotices = (
     <>
       {localWorkspaceMessage ? (
-        <Card tone="warning"><Body>{localWorkspaceMessage}</Body></Card>
+        <Card tone="warning"><Body>{systemMessage(localWorkspaceMessage, tr)}</Body></Card>
       ) : null}
       {!workspaceEditable && auth.status === "authenticated" ? (
-        <Card tone="warning"><Body>The Cat Room will be ready when this account finishes loading.</Body></Card>
+        <Card tone="warning"><Body>{tr("routes.cat.theCatRoomWillBeReadyWhen.f13a5")}</Body></Card>
       ) : null}
       {pendingAuthenticatedWrite ? (
         <Card tone="warning"><Body>{catPendingSyncMessage(sync)}</Body></Card>
       ) : null}
       {__DEV__ && "queueSummary" in sync && (sync.pendingCount > 0 || sync.diagnostic) ? (
         <Card tone="warning">
-          <Text style={styles.cardTitle}>Development sync diagnostic</Text>
+          <Text style={styles.cardTitle}>{tr("routes.cat.developmentSyncDiagnostic.d2a41")}</Text>
           <Body>{formatMobileSyncDiagnostic(sync)}</Body>
         </Card>
       ) : null}
       {notice ? (
-        <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.notice}>{renderMessage(notice, tr)}</Text>
       ) : null}
     </>
   );
@@ -460,9 +465,9 @@ export default function CatScreen() {
   if (section === "store") {
     return (
       <Screen
-        eyebrow="Cat"
-        title="Cat Store"
-        description="Choose something useful or cozy for your kitten."
+        eyebrow={tr("routes.cat.cat.cebe5")}
+        title={tr("routes.cat.catStore.eb21c")}
+        description={tr("routes.cat.chooseSomethingUsefulOrCozyForYour.49d76")}
         scrollViewRef={scrollViewRef}
       >
         {statusNotices}
@@ -472,7 +477,7 @@ export default function CatScreen() {
           style={({ pressed }) => [styles.backToRoom, pressed && styles.pressed]}
         >
           <Text style={styles.backToRoomArrow}>‹</Text>
-          <Text style={styles.backToRoomText}>Back to Cat Room</Text>
+          <Text style={styles.backToRoomText}>{tr("routes.cat.backToCatRoom.661c2")}</Text>
         </Pressable>
         <CatStore
           disabled={economicWriteDisabled}
@@ -502,8 +507,8 @@ export default function CatScreen() {
         scrollEventThrottle={16}
       >
         <View style={styles.roomScreenHeader}>
-          <Text accessibilityRole="header" style={styles.roomScreenTitle}>Cat Room</Text>
-          <Text style={styles.roomScreenStage}>{room.stage}</Text>
+          <Text accessibilityRole="header" style={styles.roomScreenTitle}>{tr("routes.cat.catRoom.4e012")}</Text>
+          <Text style={styles.roomScreenStage}>{catStage(room.activeDays, tr)}</Text>
         </View>
         {statusNotices}
         <CatRoom
@@ -552,46 +557,44 @@ function CatQaPreviewPanel({
 }) {
   const [expanded, setExpanded] = useState(false);
   const previewSummary = [
-    activeDay === undefined ? "Real Active Day" : `Day ${activeDay}`,
-    ...ownedItemIds.map((itemId) => catItem(itemId)?.name ?? itemId),
+    activeDay === undefined ? tr("routes.cat.realActiveDay.2eab0") : tr("routes.cat.dayActiveday.bf4cd", { count: activeDay }),
+    ...ownedItemIds.map((itemId) => catItemName(itemId, tr)),
   ].join(" · ");
 
   return (
-    <View accessibilityLabel="Cat QA development preview" style={styles.qaPanel}>
+    <View accessibilityLabel={tr("routes.cat.catQaDevelopmentPreview.09550")} style={styles.qaPanel}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((current) => !current)}
         style={({ pressed }) => [styles.qaDisclosure, pressed && styles.qaChipPressed]}
       >
-        <Text style={styles.qaTitle}>Cat QA · DEV ONLY</Text>
+        <Text style={styles.qaTitle}>{tr("routes.cat.catQaDevOnly.56f22")}</Text>
         <Text style={styles.qaDisclosureIcon}>{expanded ? "−" : "+"}</Text>
       </Pressable>
-      <Text style={styles.qaSummary}>Preview: {previewSummary}</Text>
+      <Text style={styles.qaSummary}>{tr("routes.cat.previewSummary", { summary: previewSummary })}</Text>
       {expanded ? (
         <>
           <Text style={styles.qaDescription}>
-            Preview only. Does not change your real account, points, inventory, or cloud data.
-          </Text>
+            {tr("routes.cat.previewOnlyDoesNotChangeYourReal.09cfe")}</Text>
           <Text style={styles.qaDescription}>
-            Preview Active Day controls store eligibility. Preview ownership controls interaction availability.
-          </Text>
+            {tr("routes.cat.previewActiveDayControlsStoreEligibilityPreview.8a0ac")}</Text>
           <View style={styles.qaHeader}>
-            <Text style={styles.qaLabel}>Preview Active Day</Text>
-            <ActionButton disabled={!active} label="Reset Preview" onPress={onReset} />
+            <Text style={styles.qaLabel}>{tr("routes.cat.previewActiveDay.0a0c7")}</Text>
+            <ActionButton disabled={!active} label={tr("routes.cat.resetPreview.12c3f")} onPress={onReset} />
           </View>
           <View style={styles.qaChipWrap}>
-            <CatQaChip label="Real" onPress={() => onActiveDayChange(undefined)} selected={activeDay === undefined} />
+            <CatQaChip label={tr("routes.cat.real.8e16e")} onPress={() => onActiveDayChange(undefined)} selected={activeDay === undefined} />
             {CAT_QA_PREVIEW_DAYS.map((day) => (
-              <CatQaChip key={day} label={`${day}`} onPress={() => onActiveDayChange(day)} selected={activeDay === day} />
+              <CatQaChip key={day} label={formatNumber(day, currentLocale())} onPress={() => onActiveDayChange(day)} selected={activeDay === day} />
             ))}
           </View>
-          <Text style={styles.qaLabel}>Preview ownership</Text>
+          <Text style={styles.qaLabel}>{tr("routes.cat.previewOwnership.d33bd")}</Text>
           <View style={styles.qaChipWrap}>
             {CAT_QA_PREVIEW_ITEM_IDS.map((itemId) => (
               <CatQaChip
                 key={itemId}
-                label={catItem(itemId)?.name ?? itemId}
+                label={catItemName(itemId, tr)}
                 onPress={() => onToggleOwnership(itemId)}
                 selected={ownedItemIds.includes(itemId)}
               />
@@ -1544,7 +1547,7 @@ function CatRoom({
       {room.returnMessage ? (
         <Card tone="success">
           <Text accessibilityLiveRegion="polite" style={styles.returnMessage}>
-            {room.returnMessage}
+            {tr("cat.returnAfterAbsence")}
           </Text>
         </Card>
       ) : null}
@@ -1552,7 +1555,7 @@ function CatRoom({
       <View style={[styles.roomFrame, garden && styles.gardenRoomFrame]}>
         <View pointerEvents="box-none" style={styles.roomHud}>
           <View
-            accessibilityLabel={`${formatPointAmount(room.points)} points`}
+            accessibilityLabel={tr("routes.cat.formatpointamountRoomPointsPoints.5442b", { count: formatPointAmount(room.points) })}
             accessible
             style={styles.pointsHud}
           >
@@ -1561,8 +1564,8 @@ function CatRoom({
           </View>
           <View style={styles.roomHudActions}>
             <Pressable
-              accessibilityHint="Shows Active Days and the kitten growth chapter"
-              accessibilityLabel="Growth and milestones"
+              accessibilityHint={tr("routes.cat.showsActiveDaysAndTheKittenGrowth.779e5")}
+              accessibilityLabel={tr("routes.cat.growthAndMilestones.55f99")}
               accessibilityRole="button"
               accessibilityState={{ expanded: growthExpanded }}
               onPress={() => {
@@ -1574,8 +1577,8 @@ function CatRoom({
               <PixelMilestoneIcon size={28} />
             </Pressable>
             <Pressable
-              accessibilityHint="Shows owned actions, toys, food, and furniture"
-              accessibilityLabel="Open Items"
+              accessibilityHint={tr("routes.cat.showsOwnedActionsToysFoodAndFurniture.3d001")}
+              accessibilityLabel={tr("routes.cat.openItems.1fe50")}
               accessibilityRole="button"
               accessibilityState={{ expanded: itemsExpanded }}
               onPress={() => {
@@ -1587,7 +1590,7 @@ function CatRoom({
               <PixelCollectionIcon size={28} />
             </Pressable>
             <Pressable
-              accessibilityLabel="Open Cat Store"
+              accessibilityLabel={tr("routes.cat.openCatStore.1b66f")}
               accessibilityRole="button"
               onPress={() => {
                 setGrowthExpanded(false);
@@ -1602,8 +1605,8 @@ function CatRoom({
         </View>
         <View
           {...interactions.panHandlers}
-          accessibilityHint={visual.action === "wand" ? "Drag anywhere inside the room to move the teaser." : undefined}
-          accessibilityLabel={`${room.stage}. ${visual.caption}`}
+          accessibilityHint={visual.action === "wand" ? tr("routes.cat.dragAnywhereInsideTheRoomToMove.02bdd") : undefined}
+          accessibilityLabel={tr("routes.cat.roomStageVisualCaption.387eb", { stage: catStage(room.activeDays, tr), caption: catCaptionFromEnglish(visual.caption, tr) })}
           accessibilityRole="image"
           onLayout={interactions.onRoomLayout}
           ref={roomRef}
@@ -1650,7 +1653,7 @@ function CatRoom({
             ]}
           >
             <PixelKitten
-              accessibilityLabel={visual.caption}
+              accessibilityLabel={catCaptionFromEnglish(visual.caption, tr)}
               blinking={visual.blinking}
               facing={visual.facing}
               pose={visual.pose}
@@ -1659,55 +1662,55 @@ function CatRoom({
           </Animated.View>
           {furnitureChoice === "window-cushion" && !garden ? (
             <View
-              accessibilityLabel="Window perch actions"
+              accessibilityLabel={tr("routes.cat.windowPerchActions.0cc7e")}
               style={[styles.furnitureChoice, { top: roomHeight * 0.43 }]}
             >
               <ContextChoiceButton
                 disabled={transientInteractionDisabled}
-                label="Watch"
+                label={tr("routes.cat.watch.d91eb")}
                 onPress={() => beginVisualCommand(() => interactions.playSequence("perch"))}
               />
               <ContextChoiceButton
                 disabled={transientInteractionDisabled}
-                label="Nap"
+                label={tr("routes.cat.nap.f197b")}
                 onPress={() => beginVisualCommand(() => interactions.nap("window-cushion"))}
               />
-              <SheetCloseButton label="Close perch actions" onPress={() => setFurnitureChoice(undefined)} />
+              <SheetCloseButton label={tr("routes.cat.closePerchActions.ebc45")} onPress={() => setFurnitureChoice(undefined)} />
             </View>
           ) : null}
         </View>
         {growthExpanded ? (
-          <View accessibilityLabel="Growth and milestone details" style={styles.floatingSheet}>
+          <View accessibilityLabel={tr("routes.cat.growthAndMilestoneDetails.4dad0")} style={styles.floatingSheet}>
             <View style={styles.sheetHeader}>
               <View style={styles.growthDetailHeader}>
                 <PixelMilestoneIcon size={34} />
                 <View style={styles.growthDetailTitleGroup}>
-                  <Text style={styles.growthTitle}>{room.growthStory.title}</Text>
+                  <Text style={styles.growthTitle}>{catStage(room.activeDays, tr)}</Text>
                   <Text style={styles.progressTitle}>
-                    {room.activeDays} active day{room.activeDays === 1 ? "" : "s"}{previewActive ? " · Preview" : ""}
+                    {tr(room.activeDays === 1 ? "routes.cat.activeDays_one" : "routes.cat.activeDays_other", { count: room.activeDays })}{previewActive ? tr("routes.cat.preview.82e4c") : ""}
                   </Text>
                 </View>
               </View>
-              <SheetCloseButton label="Close milestones" onPress={() => setGrowthExpanded(false)} />
+              <SheetCloseButton label={tr("routes.cat.closeMilestones.364b7")} onPress={() => setGrowthExpanded(false)} />
             </View>
-            <Body>{room.growthStory.description}</Body>
+            <Body>{catGrowthDescription(room.activeDays, tr)}</Body>
             <Body muted>
               {room.nextUnlock
-                ? `Next: ${room.nextUnlock.label} at ${room.nextUnlock.day} active days.`
-                : "All core Cat Room adventures are unlocked."}
+                ? tr("routes.cat.nextRoomNextunlockLabelAtRoomNextunlock.150bc", { label: catUnlockLabel(room.nextUnlock.day, tr), count: room.nextUnlock.day })
+                : tr("routes.cat.allCoreCatRoomAdventuresAreUnlocked.20f07")}
             </Body>
-            <Text style={styles.symbolicNote}>Active days are a symbolic journey, not a literal kitten age.</Text>
+            <Text style={styles.symbolicNote}>{tr("routes.cat.activeDaysAreASymbolicJourneyNot.f4497")}</Text>
           </View>
         ) : null}
 
         {itemsExpanded ? (
-          <View accessibilityLabel="Items tray" style={[styles.floatingSheet, styles.itemTray]}>
+          <View accessibilityLabel={tr("routes.cat.itemsTray.6d332")} style={[styles.floatingSheet, styles.itemTray]}>
             <View style={styles.sheetHeader}>
               <View style={styles.sheetTitleGroup}>
                 <PixelCollectionIcon size={30} />
-                <Text accessibilityRole="header" style={styles.sheetTitle}>Items</Text>
+                <Text accessibilityRole="header" style={styles.sheetTitle}>{tr("routes.cat.items.44d25")}</Text>
               </View>
-              <SheetCloseButton label="Close Items" onPress={() => setItemsExpanded(false)} />
+              <SheetCloseButton label={tr("routes.cat.closeItems.81996")} onPress={() => setItemsExpanded(false)} />
             </View>
             <ScrollView
               contentContainerStyle={styles.itemTrayContent}
@@ -1716,7 +1719,7 @@ function CatRoom({
               style={styles.itemTrayScroll}
             >
               {room.ownedFood.length > 0 ? (
-                <ItemTraySection label="Food">
+                <ItemTraySection label={tr("routes.cat.food.35b25")}>
                   {room.ownedFood.map(({ item, quantity }) => (
                     <ItemTrayButton
                       disabled={previewSafeEconomicDisabled}
@@ -1730,7 +1733,7 @@ function CatRoom({
               ) : null}
 
               {room.ownedToys.length > 0 ? (
-                <ItemTraySection label="Toys">
+                <ItemTraySection label={tr("routes.cat.toys.e97de")}>
                   {room.ownedToys.map(({ item }) => (
                     <ItemTrayButton
                       disabled={transientInteractionDisabled}
@@ -1743,7 +1746,7 @@ function CatRoom({
               ) : null}
 
               {room.ownedFurniture.length > 0 ? (
-                <ItemTraySection label="Furniture">
+                <ItemTraySection label={tr("routes.cat.furniture.fe869")}>
                   {room.ownedFurniture.map(({ item }) => (
                     <ItemTrayButton
                       disabled={previewSafeEconomicDisabled || room.selectedFurniture?.id === item.id}
@@ -1756,7 +1759,7 @@ function CatRoom({
                   {room.selectedFurniture ? (
                     <TrayUtilityButton
                       disabled={previewSafeEconomicDisabled}
-                      label="Clear room"
+                      label={tr("routes.cat.clearRoom.c212b")}
                       onPress={() => chooseFurnitureAndClose(undefined)}
                     />
                   ) : null}
@@ -1765,7 +1768,7 @@ function CatRoom({
 
               {[...room.ownedTricks, ...room.ownedScenes, ...room.ownedInteractions]
                 .filter(({ item }) => item.id !== "butterfly" || garden).length > 0 ? (
-                <ItemTraySection label="Activities">
+                <ItemTraySection label={tr("routes.cat.activities.e58f7")}>
                   {[...room.ownedTricks, ...room.ownedScenes, ...room.ownedInteractions]
                     .filter(({ item }) => item.id !== "butterfly" || garden)
                     .map(({ item }) => (
@@ -1829,7 +1832,7 @@ function ItemTrayButton({
 }) {
   return (
     <Pressable
-      accessibilityLabel={quantity === undefined ? item.name : `${item.name}, quantity ${quantity}`}
+      accessibilityLabel={quantity === undefined ? catItemName(item.id, tr) : tr("routes.cat.itemNameQuantityQuantity.93199", { itemName: catItemName(item.id, tr), count: quantity })}
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
@@ -1845,7 +1848,7 @@ function ItemTrayButton({
         <PixelItemIcon itemId={item.id} size={48} />
         {quantity !== undefined ? (
           <View style={styles.itemTrayQuantity}>
-            <Text style={styles.itemTrayQuantityText}>×{quantity}</Text>
+            <Text style={styles.itemTrayQuantityText}>×{formatNumber(quantity, currentLocale())}</Text>
           </View>
         ) : null}
       </View>
@@ -1901,30 +1904,31 @@ function ContextChoiceButton({
 
 function itemTrayLabel(itemId: CatItemId): string {
   const labels: Partial<Record<CatItemId, string>> = {
-    "kitten-milk": "Milk",
-    "wet-kitten-food": "Wet food",
-    "cat-food": "Kibble",
-    "cat-treat": "Soft treat",
-    "freeze-dried-treat": "Freeze-dried",
-    "yarn-toy": "Yarn",
-    "toy-mouse": "Mouse",
-    "teaser-wand": "Wand",
-    "scratching-post": "Scratch post",
-    "window-cushion": "Window perch",
-    "cat-tree": "Cat tree",
-    "cat-bed": "Cat bed",
-    "high-five": "High-five",
-    "paw-shake": "Paw shake",
-    "outdoor-garden": "Garden",
-    butterfly: "Butterfly",
+    "kitten-milk": tr("routes.cat.milk.f2f4d"),
+    "wet-kitten-food": tr("routes.cat.wetFood.64c8f"),
+    "cat-food": tr("routes.cat.kibble.98c61"),
+    "cat-treat": tr("routes.cat.softTreat.f5dea"),
+    "freeze-dried-treat": tr("routes.cat.freezeDried.34cb3"),
+    "yarn-toy": tr("routes.cat.yarn.4de67"),
+    "toy-mouse": tr("routes.cat.mouse.573dd"),
+    "teaser-wand": tr("routes.cat.wand.2af4f"),
+    "scratching-post": tr("routes.cat.scratchPost.a58e6"),
+    "window-cushion": tr("routes.cat.windowPerch.00965"),
+    "cat-tree": tr("routes.cat.catTree.acbc2"),
+    "cat-bed": tr("routes.cat.catBed.aa228"),
+    "high-five": tr("routes.cat.highFive.0989c"),
+    "paw-shake": tr("routes.cat.pawShake.d235a"),
+    "outdoor-garden": tr("routes.cat.garden.714d9"),
+    butterfly: tr("routes.cat.butterfly.41a76"),
   };
-  return labels[itemId] ?? catItem(itemId)?.name ?? itemId;
+  return labels[itemId] ?? catItemName(itemId, tr);
 }
 
 /*
  * Item actions intentionally live in the temporary room tray above. Keeping the
  * caption outside the artwork prevents it from obscuring the cat.
  */
+// Locale changes only re-render caption text; the stable caption prop controls its fade timer.
 function TransientCatCaption({
   caption,
   reducedMotion,
@@ -1978,7 +1982,7 @@ function TransientCatCaption({
       testID="cat-room-caption"
     >
       <Text accessibilityLiveRegion="polite" style={styles.roomCaptionText}>
-        {caption}
+        {catCaptionFromEnglish(caption, tr)}
       </Text>
     </Animated.View>
   );
@@ -2008,37 +2012,36 @@ function CatStore({
       <View style={styles.storeBalance}>
         <PixelCoinIcon size={34} />
         <View>
-          <Text style={styles.storeBalanceLabel}>Available points</Text>
+          <Text style={styles.storeBalanceLabel}>{tr("routes.cat.availablePoints.db620")}</Text>
           <Text style={styles.storeBalanceValue}>{formatPointAmount(room.points)}</Text>
         </View>
       </View>
       <Body muted>
-        Food and treats can be bought again. Toys, furniture, and tricks stay yours. Locked rewards open with active days, never streaks.
-      </Body>
+        {tr("routes.cat.foodAndTreatsCanBeBoughtAgain.0993e")}</Body>
       {CAT_STORE_CATEGORIES.map((category) => (
         <View key={category} style={styles.storeSection}>
-          <Text accessibilityRole="header" style={styles.categoryTitle}>{category}</Text>
+          <Text accessibilityRole="header" style={styles.categoryTitle}>{catCategoryLabel(category)}</Text>
           {CAT_STORE_ITEMS.filter((item) => item.category === category).map((item) => {
             const quantity = inventoryQuantity(state, item.id);
             const availability = purchaseAvailability(state, item.id);
             const unlocked = isCatItemUnlocked(item, room.activeDays);
             const previewButtonLabel = quantity > 0
-              ? "Preview owned"
+              ? tr("routes.cat.previewOwned.8ab4c")
               : unlocked
-                ? "Preview eligible"
-                : `Preview locked · day ${item.unlockActiveDays}`;
+                ? tr("routes.cat.previewEligible.f4032")
+                : tr("routes.cat.previewLockedDayItemUnlockactivedays.879c9", { count: item.unlockActiveDays });
             return (
               <View key={item.id} style={styles.storeItem}>
                 <View style={styles.storeItemIcon}>
                   <PixelItemIcon itemId={item.id} size={64} />
                 </View>
                 <View style={styles.storeItemCopy}>
-                  <Text style={styles.itemName}>{item.name}</Text>
+                  <Text style={styles.itemName}>{catItemName(item.id, tr)}</Text>
                   <Text style={styles.itemDescription}>
-                    {unlocked ? item.description : `Unlocks at ${item.unlockActiveDays} active days`}
+                    {unlocked ? catItemDescription(item.id, tr) : tr("routes.cat.unlocksAtItemUnlockactivedaysActiveDays.a5345", { count: item.unlockActiveDays })}
                   </Text>
                   {item.kind === "food" && quantity > 0 ? (
-                    <Text style={styles.ownedText}>Owned: {quantity}</Text>
+                    <Text style={styles.ownedText}>{tr("routes.cat.ownedQuantity", { count: quantity })}</Text>
                   ) : null}
                 </View>
                 <View style={styles.priceColumn}>
@@ -2049,11 +2052,11 @@ function CatStore({
                       previewActive
                         ? previewButtonLabel
                         : pendingItemId === item.id
-                        ? `Buying ${item.name}…`
+                        ? tr("routes.cat.buyingItemName.03e0b", { itemName: catItemName(item.id, tr) })
                         : queuedItemId === item.id
-                          ? "Waiting to sync…"
+                          ? tr("routes.cat.waitingToSync.5ee3e")
                           : syncPending && availability === "available"
-                            ? "Sync pending…"
+                            ? tr("routes.cat.syncPending.df6f4")
                         : purchaseButtonLabel(availability)
                     }
                     onPress={() => onBuy(item)}
@@ -2065,10 +2068,9 @@ function CatStore({
         </View>
       ))}
       <Card tone="success">
-        <Text style={styles.cardTitle}>Build a room at your pace</Text>
+        <Text style={styles.cardTitle}>{tr("routes.cat.buildARoomAtYourPace.3e97c")}</Text>
         <Body>
-          Consumables can be replenished. Every toy, furnishing, and trick you buy stays yours.
-        </Body>
+          {tr("routes.cat.consumablesCanBeReplenishedEveryToyFurnishing.837c7")}</Body>
       </Card>
     </>
   );
@@ -2111,7 +2113,7 @@ function RoomToyVisuals({
     <>
       {ownsYarn && activeTarget === "yarn" ? (
         <Animated.View
-          accessibilityLabel="Yarn ball in room"
+          accessibilityLabel={tr("routes.cat.yarnBallInRoom.e9e6a")}
           pointerEvents="none"
           style={[styles.movingTarget, movingTarget]}
         >
@@ -2120,7 +2122,7 @@ function RoomToyVisuals({
       ) : null}
       {ownsMouse && activeTarget === "mouse" ? (
         <Animated.View
-          accessibilityLabel="Toy mouse in room"
+          accessibilityLabel={tr("routes.cat.toyMouseInRoom.4de57")}
           pointerEvents="none"
           style={[styles.movingTarget, movingTarget]}
         >
@@ -2129,7 +2131,7 @@ function RoomToyVisuals({
       ) : null}
       {activeTarget === "wand" ? (
         <Animated.View
-          accessibilityLabel="Moving teaser wand target"
+          accessibilityLabel={tr("routes.cat.movingTeaserWandTarget.8698f")}
           pointerEvents="none"
           style={[styles.movingTarget, styles.wandTarget, movingTarget]}
         >
@@ -2138,7 +2140,7 @@ function RoomToyVisuals({
       ) : null}
       {activeTarget === "butterfly" ? (
         <Animated.View
-          accessibilityLabel="Butterfly in garden"
+          accessibilityLabel={tr("routes.cat.butterflyInGarden.bc2d0")}
           pointerEvents="none"
           style={[styles.movingTarget, styles.butterflyTarget, movingTarget]}
         >
@@ -2159,8 +2161,8 @@ function FurnitureVisual({
   if (itemId === "cat-bed") {
     return (
       <Pressable
-        accessibilityHint="Starts a nap"
-        accessibilityLabel="Cat bed in room"
+        accessibilityHint={tr("routes.cat.startsANap.24deb")}
+        accessibilityLabel={tr("routes.cat.catBedInRoom.b26ed")}
         accessibilityRole="button"
         disabled={!onPress}
         onPress={() => onPress?.(itemId)}
@@ -2171,8 +2173,8 @@ function FurnitureVisual({
   if (itemId === "window-cushion") {
     return (
       <Pressable
-        accessibilityHint="Shows watch and nap choices"
-        accessibilityLabel="Window perch in room"
+        accessibilityHint={tr("routes.cat.showsWatchAndNapChoices.bfb81")}
+        accessibilityLabel={tr("routes.cat.windowPerchInRoom.3cba6")}
         accessibilityRole="button"
         disabled={!onPress}
         onPress={() => onPress?.(itemId)}
@@ -2183,8 +2185,8 @@ function FurnitureVisual({
   if (itemId === "scratching-post") {
     return (
       <Pressable
-        accessibilityHint="Starts scratching"
-        accessibilityLabel="Scratching post in room"
+        accessibilityHint={tr("routes.cat.startsScratching.943ad")}
+        accessibilityLabel={tr("routes.cat.scratchingPostInRoom.9e247")}
         accessibilityRole="button"
         disabled={!onPress}
         onPress={() => onPress?.(itemId)}
@@ -2199,8 +2201,8 @@ function FurnitureVisual({
   if (itemId === "cat-tree") {
     return (
       <Pressable
-        accessibilityHint="Starts climbing and perching"
-        accessibilityLabel="Cat tree in room"
+        accessibilityHint={tr("routes.cat.startsClimbingAndPerching.c3573")}
+        accessibilityLabel={tr("routes.cat.catTreeInRoom.1febc")}
         accessibilityRole="button"
         disabled={!onPress}
         onPress={() => onPress?.(itemId)}
@@ -2224,44 +2226,49 @@ function roomAnchorStyle(point: NormalizedRoomPoint) {
   };
 }
 
+function catCategoryLabel(category: (typeof CAT_STORE_CATEGORIES)[number]): string {
+  const keys = { Food: "routes.cat.category.food", Treats: "routes.cat.category.treats", Toys: "routes.cat.category.toys", Furniture: "routes.cat.category.furniture", Tricks: "routes.cat.category.tricks" } as const;
+  return tr(keys[category]);
+}
+
 function purchaseButtonLabel(availability: ReturnType<typeof purchaseAvailability>): string {
-  if (availability === "available") return "Buy";
-  if (availability === "locked") return "Locked";
-  if (availability === "already-owned") return "Owned";
-  if (availability === "insufficient") return "Need more points";
-  return "Unavailable";
+  if (availability === "available") return tr("routes.cat.buy.7ceca");
+  if (availability === "locked") return tr("routes.cat.locked.a7988");
+  if (availability === "already-owned") return tr("routes.cat.owned.b62ff");
+  if (availability === "insufficient") return tr("routes.cat.needMorePoints.e0735");
+  return tr("routes.cat.unavailable.2c9c1");
 }
 
-function purchaseMessage(item: CatCatalogItem, outcome: CatEconomyActionOutcome): string {
-  if (outcome === "purchased") return `${item.name} is yours.`;
-  if (outcome === "queued-offline") return `${item.name} is saved for purchase and will sync when you’re back online.`;
-  if (outcome === "queued-blocked") return `${item.name} is saved behind an earlier change and waiting to sync.`;
-  if (outcome === "queued") return "Purchase is saved and waiting to sync.";
-  if (outcome === "insufficient") return "Not enough points yet. Nothing was lost.";
-  if (outcome === "already-owned") return `${item.name} is already yours.`;
-  if (outcome === "locked") return `This opens at ${item.unlockActiveDays} active days.`;
-  return "That purchase could not be completed. Your points and items are safe.";
+function purchaseMessage(item: CatCatalogItem, outcome: CatEconomyActionOutcome): Message {
+  if (outcome === "purchased") return m("routes.cat.itemNameIsYours.6fb61", { itemName: catItemNameMessage(item.id) });
+  if (outcome === "queued-offline") return m("routes.cat.itemNameIsSavedForPurchaseAnd.01009", { itemName: catItemNameMessage(item.id) });
+  if (outcome === "queued-blocked") return m("routes.cat.itemNameIsSavedBehindAnEarlier.45056", { itemName: catItemNameMessage(item.id) });
+  if (outcome === "queued") return m("routes.cat.purchaseIsSavedAndWaitingToSync.55b57");
+  if (outcome === "insufficient") return m("routes.cat.notEnoughPointsYetNothingWasLost.dac43");
+  if (outcome === "already-owned") return m("routes.cat.itemNameIsAlreadyYours.c80ce", { itemName: catItemNameMessage(item.id) });
+  if (outcome === "locked") return m("routes.cat.thisOpensAtItemUnlockactivedaysActiveDays.2682f", { count: item.unlockActiveDays });
+  return m("routes.cat.thatPurchaseCouldNotBeCompletedYour.6fa24");
 }
 
-function consumptionMessage(outcome: CatEconomyActionOutcome): string {
-  if (outcome === "queued-offline") return "Feeding is saved and will finish when you’re back online.";
-  if (outcome === "queued-blocked") return "Feeding is saved behind an earlier change and waiting to sync.";
-  if (outcome === "queued") return "Feeding is saved and waiting to sync.";
-  if (outcome === "empty") return "There is none of that food in the cupboard yet.";
-  return "That snack could not be used. Your inventory is safe.";
+function consumptionMessage(outcome: CatEconomyActionOutcome): Message {
+  if (outcome === "queued-offline") return m("routes.cat.feedingIsSavedAndWillFinishWhen.3c0ca");
+  if (outcome === "queued-blocked") return m("routes.cat.feedingIsSavedBehindAnEarlierChange.33748");
+  if (outcome === "queued") return m("routes.cat.feedingIsSavedAndWaitingToSync.b98a8");
+  if (outcome === "empty") return m("routes.cat.thereIsNoneOfThatFoodIn.8a03b");
+  return m("routes.cat.thatSnackCouldNotBeUsedYour.86648");
 }
 
 function catPendingSyncMessage(sync: AppSyncState): string {
   if (sync.status === "offline") {
-    return "Your Cat Room change is safe on this device and will retry when the connection returns.";
+    return tr("routes.cat.yourCatRoomChangeIsSafeOn.ccebf");
   }
   if (sync.status === "error") {
-    return "Your Cat Room change is safe and waiting for retry.";
+    return tr("routes.cat.yourCatRoomChangeIsSafeAnd.1d594");
   }
   if (sync.status === "syncing") {
-    return "Your Cat Room change is safe and syncing now.";
+    return tr("routes.cat.yourCatRoomChangeIsSafeAnd.77856");
   }
-  return "Your Cat Room change is safe and waiting to sync.";
+  return tr("routes.cat.yourCatRoomChangeIsSafeAnd.a6c5f");
 }
 
 function foodPose(visual: CatFoodVisual): CatPose {
@@ -2273,11 +2280,11 @@ function foodPose(visual: CatFoodVisual): CatPose {
 }
 
 function formatPoints(points: number): string {
-  return `${Number.isInteger(points) ? points.toFixed(0) : points.toFixed(1)} points`;
+  return tr("routes.cat.numberIsintegerPointsPointsTofixedPointsTofixed.a3b4a", { count: formatPointAmount(points) });
 }
 
 function formatPointAmount(points: number): string {
-  return Number.isInteger(points) ? points.toFixed(0) : points.toFixed(1);
+  return formatNumber(points, currentLocale(), { maximumFractionDigits: 1 });
 }
 
 const styles = StyleSheet.create({

@@ -1,0 +1,107 @@
+First Move — English / 简体中文实施方案（已批准的历史方案）
+日期：2026-12-09
+
+更新说明（2026-12-10）：用户已批准此文案与方案，国际化已完成；随后批准将音效与国际化合并到同一个 1.0.1 (3) release PR。下文保留实施前状态和原计划。当前状态见 RELEASE_1_0_1_CHECKS_2026-12-10.txt。
+
+当前状态
+选定的 Cat Meow1 喵声和 A-natural 呼噜已接入本地正式素材，音频播放与开关逻辑未改；音效检查已通过，详见 AUDIO_ASSET_UPDATE_2026-12-08.md。
+本文件与文案表是国际化审阅材料。尚未安装国际化依赖、修改语言 UI、原生语言配置或业务代码；不能据此称为已经支持中文。
+按用户此前“先给文案表和技术方案供审阅，再执行代码修改”的要求，方案确认后才进入国际化实施。
+
+一、用户会看到的语言行为
+• Settings 增加 Language / 语言，提供 Follow System / 跟随系统、English、简体中文三个选项。
+• 第一次使用默认 Follow System；读取 iOS 提供给本 App 的首选语言。简体中文语言变体匹配简体中文；英文匹配英文；其他语言回退英文。
+• 匹配按系统首选语言顺序进行。zh-Hans、zh-CN、zh-SG 以及未指定繁体脚本/地区的 zh 作为简体候选；明确的 zh-Hant、zh-TW、zh-HK、zh-MO 不默认为简体，继续匹配后续支持语言，否则回退英文。
+• App 内手动切换立即刷新显示文案，并在重启后保持。English、简体中文选项一直使用各自语言名称，便于切回。
+• 偏好只保存在本设备，不随账号切换、退出登录或云端同步变化。缺失/损坏的偏好回到 Follow System；保存失败显示本地化提示，不阻塞 App。
+• Follow System 在启动时重新解析，并在回到前台时按平台能力复查。Expo SDK 57 明确 iOS getLocales 在同一次运行中固定，因此不承诺系统设置变更后无需重启；App 内手动切换不需要重启。
+
+二、文案与界面覆盖范围
+• First Move：全部六种卡住状态、五个方向、60 条离线建议、换一条、缩短时长、自定义输入、编辑和开始流程。
+• Focus：倒计时/正计时、预设/自定义时长、任务/习惯关联与搜索、开始/暂停/恢复/停止/完成、结束后选择、错误和空状态。
+• Today、Tasks、Habits：列表、详情与编辑、日期/时间/星期、周计划、每日回顾、状态、删除/撤销、筛选和手动日计划。
+• Cat：猫咪小屋、互动、食物/家具名称与说明、商店、库存、解锁、购买/使用提示、行动日与成长里程碑。
+• 奖励：全屏庆祝、合并奖励、积分提示、计数/复数/物品列表连接、VoiceOver 宣告。
+• Settings：声音及音量、语言、账号/访客、同步、登录/回调、Start fresh、账户删除、隐私/条款/支持链接名称。
+• 通用：按钮、加载、空状态、校验、已知/未知错误的展示回退、无障碍标签/提示、缺失路由页。审阅表也标记了开发 QA 与暂未接入生产页面的现有占位文案。
+• 品牌 First Move: Start Small 保留英文名称；功能名 First Move / First Moves 使用“第一步”。Active Day 使用“行动日”，不能译成连续打卡。
+
+三、必须保持的数据与流程边界
+1. 用户输入的任务、习惯、笔记、编辑过的建议和已保存记录保持原文，不自动翻译。
+2. 未保存、未编辑的新系统建议可以按模板 ID 显示所选语言；保存/启动后保持当时文字。现有 ActivityIntent 只存 moveText、不存模板 ID，历史文本可能被用户改过，不能用英文文字匹配后擅自回译或新增云字段。
+3. Direction、StuckState 等现有英文字符串是持久化和同步协议值。仅为展示增加翻译映射，不修改原值、类型、模板 ID、数据库、RPC、队列快照、奖励公式或权限。
+4. 切换语言不重建 AppProvider、SoundProvider 或 CelebrationProvider，不重置 Focus、认证或奖励队列。庆祝事件仍用 ownerKey + event.id 去重，不能因文案改变再次播放猫叫或发奖。
+5. 删除账号确认短语仍为 DELETE MY ACCOUNT；周边说明、错误和按钮翻译成中文。这是保留现有确认流程和请求协议的明确例外，不是遗漏。
+6. 隐私/条款/支持链接名称本地化，已有 Web 页面和 Supabase 登录邮件内容不在本次修改范围。iOS 系统弹窗本身由系统提供；本次覆盖 App 自己拥有的文案与原生语言声明。
+7. 不接入在线翻译服务，不发送用户文本给 AI，不改订阅、定价、发行地区、Web 或 Supabase。
+
+四、技术方案
+当前为 Expo ~57.0.25 / React 19.2.3 / React Native 0.86.3。
+• 用项目内 Expo CLI 安装 SDK 57 匹配的 expo-localization（本地兼容表和官方 SDK 57 文档均为 ~57.0.2）。i18next + react-i18next 负责资源、插值、复数与 React 订阅；具体兼容版本随实施验证并锁入 package-lock.json。
+• 英文与简体资源随包离线加载；英文为 fallback。集中稳定的语义键和类型约束，在组件使用 t()/useTranslation；不在每个组件写语言条件，也不把英文原文作为长期运行时键。
+• 新建稳定 LanguageProvider，放在 SoundProvider 外层。一个独立、带版本号的设备 AsyncStorage key 保存 system | en | zh-Hans。异步读写需要防止较早写入覆盖最后一次选择；语言状态不进入 AppState 或账号缓存。
+• 新建 locale-policy、language-storage、formatters 与展示层标签辅助函数。域枚举、物品/里程碑 ID、模板选择和奖励计算继续使用现有值；翻译在展示或新内容创建边界完成。
+• 错误/反馈状态尽量保存消息键与参数，在渲染时翻译；已知本地错误映射语义键，未知错误提供本地化通用文案，避免切换后仍显示已生成的英文错误。网络协议和原始诊断错误码不改。
+• 日期、时间和数字通过 Intl.DateTimeFormat/NumberFormat 显式传入当前显示 locale；保留现有设备时区、日期身份和计时计算。不要用字符串删除英文标点来构造时长。
+• 按 i18next 官方 RN 指南确认 Hermes 的 Intl.PluralRules，必要时在初始化前使用最小兼容 polyfill；不能用 Node 测试代替原生能力验证。不依赖未经确认的 Intl.ListFormat，物品列表用可翻译的连接模板。
+• expo-localization 配置插件声明 supportedLocales.ios = ["en", "zh-Hans"]，检查最终 CFBundleLocalizations。app.json 版本仍为 1.0.0、buildNumber 仍为 2；不改发行配置、证书或权限。
+• 增加本地化 +not-found.tsx，替代 Expo Router 默认英文缺失路由页；返回链接指向既有 /，由现有首页处理跳转，不改认证回调规则。
+
+五、拟涉及文件（实施前的范围）
+新增：
+  mobile/src/i18n/resources/en.ts
+  mobile/src/i18n/resources/zh-Hans.ts
+  mobile/src/i18n/i18n.ts
+  mobile/src/i18n/locale-policy.ts
+  mobile/src/i18n/language-storage.ts
+  mobile/src/i18n/language-provider.tsx
+  mobile/src/i18n/formatters.ts
+  mobile/src/i18n/labels.ts（方向、状态、物品、奖励和模板展示映射）
+  mobile/src/components/language-settings-panel.tsx
+  mobile/src/app/+not-found.tsx
+  mobile/src/i18n/*.test.ts（语言选择、持久化、资源与模板覆盖）
+修改：
+  mobile/package.json、mobile/package-lock.json（仅标准国际化依赖）
+  mobile/app.json、mobile/scripts/validate-release-config.mjs、相关配置测试（仅语言声明与检查，不改版本断言）
+  mobile/src/app/_layout.tsx、(tabs)/_layout.tsx、(tabs)/settings.tsx
+  mobile/src/app/(tabs)/first-moves.tsx、focus.tsx、today.tsx、cat.tsx
+  mobile/src/app/tasks.tsx、habits.tsx、auth/callback.tsx
+  mobile/src/components 中的表单、账号、删除、庆祝、日计划、声音、法律链接、关联选择等显示层
+  mobile/src/app-state/app-provider.tsx、audio/sound-provider.tsx、auth 与 cloud 的用户可见反馈边界（仅消息展示，不改调用协议）
+  必要的 domain 展示辅助函数调用边界与相关 UI 测试；纯计时/奖励/同步算法保持原样
+只读基准：
+  mobile/src/domain/models.ts、templates.ts 的协议值/稳定 ID/筛选矩阵
+  schema-v8、Supabase RPC/序列化/队列、奖励金额和发奖规则
+音效和国际化之后按独立分支/PR 交付；所有 PR 由用户审阅并决定合并，不自动合并。
+
+六、验证与验收
+自动检查：
+• 语言解析：系统简体/英文/其他、手动覆盖、Follow System、损坏偏好、重启恢复、快速多次切换和存储失败。
+• 文案完整性：中英文键与插值参数一致；全部 60 个模板 ID 有两种语言；复数、零值/单值/多值、列表和日期格式正确。
+• 保留英文输出与全部现有功能测试。现有源码文案断言应迁移为资源/输出覆盖检查，不能因为抽离文案就直接删掉保护。
+• 切换语言不改保存的用户内容、不改 enum/RPC 值、不重置 Focus、不重新入队庆祝/重播声音、不重复发奖。
+• lint、type-check、unit tests、release-config、权限检查及 iOS JavaScript/Hermes/资源生产导出；确认语言资源进入导出包且版本仍是 1.0.0 (2)。
+设备验收（功能完成后，由用户在 iPhone 上执行）：
+• 跟随系统、英文、简体切换与重启；访客/账号、在线/离线状态下选择保持。
+• 所有 Tab、详情、弹窗、错误、空状态、60 条建议覆盖；保留用户输入和历史文本。
+• 小屏、放大文字、中文换行与字体、长英文/长任务标题、按钮触摸区域、VoiceOver 标签。
+• 运行中 Focus 切换语言，确认计时/奖励和声音状态稳定；检查日期、星期、时间及三个声音音量。
+之后才核对 App Store Connect 当前线上版本与最大 build number，准备独立版本更新。EAS production build、指定 build 上传 TestFlight、真机验收及 App Review 决策均由用户本人执行；本轮不执行这些发布步骤。
+
+七、参考来源
+Expo SDK 57 localization（版本与 iOS 语言读取行为）：
+https://docs.expo.dev/versions/v57.0.0/sdk/localization/
+SDK 57 配置插件（supportedLocales -> CFBundleLocalizations）：
+https://raw.githubusercontent.com/expo/expo/sdk-57/packages/expo-localization/plugin/src/withExpoLocalization.ts
+i18next React Native / Expo 指南与 Intl.PluralRules：
+https://www.i18next.com/react/react-native
+React useTranslation：
+https://www.i18next.com/react/latest/usetranslation-hook
+i18next 复数：
+https://www.i18next.com/translation-function/plurals
+Hermes Intl API 说明：
+https://github.com/meta/hermes/blob/main/doc/IntlAPIs.md
+Expo Router 缺失路由与错误处理：
+https://docs.expo.dev/router/error-handling/
+
+审阅重点：中文语气与术语、历史文本不回译、DELETE MY ACCOUNT 原样保留、现有外部 Web/登录邮件不在本次范围。文案表中的审阅键用于定位，实施时可按语义去重组织，不代表已修改代码。

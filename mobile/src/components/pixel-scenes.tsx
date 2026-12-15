@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
@@ -388,6 +390,7 @@ export function PixelStepScene({
   reduceMotion: boolean;
   variant: "daily" | "focus" | "milestone";
 }) {
+  useI18n();
   const [reveal] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
 
   useEffect(() => {
@@ -439,7 +442,7 @@ export function PixelStepScene({
         ]}
       >
         <PixelKitten
-          accessibilityLabel="Pixel kitten taking a small step"
+          accessibilityLabel={t("components.celebration.scene.smallStepA11y")}
           blinking={variant === "milestone"}
           pose={kittenPose}
           showFloor={false}

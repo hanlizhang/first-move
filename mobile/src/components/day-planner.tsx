@@ -1,3 +1,7 @@
+import { directionLabel } from "../i18n/labels.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
+import { m, renderMessage, type Message } from "../i18n/messages.ts";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -34,6 +38,7 @@ import {
 } from "./ui.tsx";
 
 export function DayPlanner({ dateKey }: { dateKey: string }) {
+  useI18n();
   const router = useRouter();
   const {
     confirmDailyPlan,
@@ -46,33 +51,32 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
   );
   const [items, setItems] = useState<PlanningReviewItem[]>();
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Message>("");
   const [reviewingExisting, setReviewingExisting] = useState(false);
 
   if (existing && !reviewingExisting && !items) {
     const firstMove = existing.items.find((item) => item.group === "first-move");
     return (
       <Card tone="primary">
-        <Label>Plan my day</Label>
-        <Heading>Today’s plan is ready</Heading>
+        <Label>{t("components.celebration.planning.title")}</Label>
+        <Heading>{t("components.celebration.planning.ready")}</Heading>
         <Body muted>
-          {existing.items.filter((item) => item.group === "priority").length} priority ·{" "}
-          {existing.items.filter((item) => item.group === "optional").length} optional
+          {t("components.celebration.planning.counts", { priorityCount: existing.items.filter((item) => item.group === "priority").length, optionalCount: existing.items.filter((item) => item.group === "optional").length })}
         </Body>
-        {firstMove ? <Body>First Move: {firstMove.firstStep}</Body> : null}
+        {firstMove ? <Body>{t("components.celebration.planning.firstMoveLine", { firstStep: firstMove.firstStep })}</Body> : null}
         <SecondaryButton
           disabled={!workspaceEditable}
           onPress={() => {
             setItems(existing.items.map((item) => ({ ...item })));
             setReviewingExisting(true);
-            setNotice("Review your plan. Nothing changes until you confirm.");
+            setNotice(m("components.celebration.planning.reviewNotice"));
           }}
-          title="Review or edit plan"
+          title={t("components.celebration.planning.reviewButton")}
         />
         {firstMove ? (
           <PrimaryButton
             onPress={() => router.push("/(tabs)/focus")}
-            title="Open Focus"
+            title={t("components.celebration.planning.openFocus")}
           />
         ) : null}
       </Card>
@@ -81,31 +85,29 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
 
   return (
     <Card tone="primary">
-      <Label>Optional planning</Label>
-      <Heading>Plan my day</Heading>
+      <Label>{t("components.celebration.planning.optionalPlanning")}</Label>
+      <Heading>{t("components.celebration.planning.title")}</Heading>
       {!items ? (
         <>
           <Body muted>
-            Choose a First Move and a few Tasks for today. Review and edit before saving.
-          </Body>
+            {t("components.celebration.planning.intro")}</Body>
           <SecondaryButton
             disabled={!workspaceEditable}
             onPress={() => {
               setItems([blankPlanningReviewItem()]);
-              setNotice("Review your plan. Nothing changes until you confirm.");
+              setNotice(m("components.celebration.planning.reviewNotice"));
             }}
-            title="Plan manually"
+            title={t("components.celebration.planning.manual")}
           />
           <SecondaryButton
             onPress={() => router.push("/tasks")}
-            title="Create Tasks directly"
+            title={t("components.celebration.planning.createTasks")}
           />
         </>
       ) : (
         <>
           <Body muted>
-            Edit every field. At most one First Move, three priority Tasks, and three optional Tasks can be saved.
-          </Body>
+            {t("components.celebration.planning.reviewHelp")}</Body>
           {items.map((item, index) => (
             <ReviewItem
               first={index === 0}
@@ -120,27 +122,27 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
           ))}
           <SecondaryButton
             onPress={addItem}
-            title="Add item"
+            title={t("components.celebration.planning.addItem")}
           />
           <PrimaryButton
             disabled={saving || !workspaceEditable}
             onPress={() => void confirm()}
-            title={saving ? "Saving plan…" : "Confirm plan"}
+            title={saving ? t("components.celebration.planning.saving") : t("components.celebration.planning.confirm")}
           />
           <SecondaryButton
             disabled={saving}
             onPress={() => {
               setItems(undefined);
               setReviewingExisting(false);
-              setNotice("Review cancelled. Nothing was changed.");
+              setNotice(m("components.celebration.planning.cancelNotice"));
             }}
-            title="Cancel review"
+            title={t("components.celebration.planning.cancelReview")}
           />
         </>
       )}
       {notice ? (
         <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {notice}
+          {renderMessage(notice, t)}
         </Text>
       ) : null}
     </Card>
@@ -156,8 +158,8 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
     if (!items || !canMoveReviewItemToGroup(items, id, group)) {
       setNotice(
         group === "first-move"
-          ? "Only one First Move is allowed."
-          : `Only three ${group} Tasks are allowed.`,
+          ? m("components.celebration.planning.firstMoveLimit")
+          : m("components.celebration.planning.groupLimit", { group: m(group === "priority" ? "components.celebration.planning.priorityAdjective" : "components.celebration.planning.optionalAdjective") }),
       );
       return;
     }
@@ -179,7 +181,7 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
     if (!items) return;
     const group = nextAvailableReviewGroup(items);
     if (!group) {
-      setNotice("The review already has six Task items. Delete one before adding another.");
+      setNotice(m("components.celebration.planning.taskLimit"));
       return;
     }
     setItems([...items, blankPlanningReviewItem(group)]);
@@ -187,7 +189,7 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
 
   async function confirm() {
     if (!items || !validPlanningReview(items)) {
-      setNotice("Every item needs a title, concrete first step, direction, and duration.");
+      setNotice(m("components.celebration.planning.requiredFields"));
       return;
     }
     setSaving(true);
@@ -195,7 +197,7 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
     const next = await confirmDailyPlan(dateKey, items);
     setSaving(false);
     if (!next) {
-      setNotice("The plan could not be saved yet. Manual planning remains available.");
+      setNotice(m("components.celebration.planning.saveFailed"));
       return;
     }
     const hasFirstMove = Boolean(getPendingIntent(next));
@@ -203,8 +205,8 @@ export function DayPlanner({ dateKey }: { dateKey: string }) {
     setReviewingExisting(false);
     setNotice(
       hasFirstMove
-        ? "Plan saved. Your reviewed First Move is ready in Focus."
-        : "Plan saved without a pending First Move.",
+        ? m("components.celebration.planning.savedWithFirstMove")
+        : m("components.celebration.planning.savedWithoutFirstMove"),
     );
   }
 }
@@ -226,28 +228,29 @@ function ReviewItem({
   onPatch(patch: Partial<PlanningReviewItem>): void;
   onSetGroup(group: PlanningReviewItem["group"]): void;
 }) {
+  useI18n();
   return (
     <View style={styles.reviewItem}>
       <Text style={styles.itemLabel}>{groupLabel(item.group)}</Text>
       <TextInput
-        accessibilityLabel={`${groupLabel(item.group)} title`}
+        accessibilityLabel={t("components.celebration.planning.itemTitleA11y", { group: groupLabel(item.group) })}
         maxLength={160}
         onChangeText={(title) => onPatch({ title })}
-        placeholder="Title"
+        placeholder={t("components.celebration.planning.titlePlaceholder")}
         placeholderTextColor={colors.textMuted}
         style={styles.input}
         value={item.title}
       />
       <TextInput
-        accessibilityLabel={`${groupLabel(item.group)} concrete first step`}
+        accessibilityLabel={t("components.celebration.planning.itemFirstStepA11y", { group: groupLabel(item.group) })}
         maxLength={160}
         onChangeText={(firstStep) => onPatch({ firstStep })}
-        placeholder="Concrete first step"
+        placeholder={t("components.celebration.planning.firstStepPlaceholder")}
         placeholderTextColor={colors.textMuted}
         style={styles.input}
         value={item.firstStep}
       />
-      <Text style={styles.controlLabel}>Type</Text>
+      <Text style={styles.controlLabel}>{t("components.celebration.planning.type")}</Text>
       <View style={styles.chips}>
         {(["first-move", "priority", "optional"] as const).map((group) => (
           <Chip
@@ -258,32 +261,32 @@ function ReviewItem({
           />
         ))}
       </View>
-      <Text style={styles.controlLabel}>Direction</Text>
+      <Text style={styles.controlLabel}>{t("components.celebration.planning.direction")}</Text>
       <View style={styles.chips}>
         {DIRECTIONS.map((direction) => (
           <Chip
             key={direction}
-            label={direction}
+            label={directionLabel(direction, t)}
             onPress={() => onPatch({ category: direction as Direction })}
             selected={item.category === direction}
           />
         ))}
       </View>
-      <Text style={styles.controlLabel}>Duration</Text>
+      <Text style={styles.controlLabel}>{t("components.celebration.planning.duration")}</Text>
       <View style={styles.chips}>
         {INTENDED_DURATIONS.map((duration) => (
           <Chip
             key={duration}
-            label={`${duration} min`}
+            label={t("components.celebration.planning.minutes", { duration })}
             onPress={() => onPatch({ durationMinutes: duration as IntendedDuration })}
             selected={item.durationMinutes === duration}
           />
         ))}
       </View>
       <View style={styles.itemActions}>
-        <SmallButton disabled={first} label="Move up" onPress={() => onMove(-1)} />
-        <SmallButton disabled={last} label="Move down" onPress={() => onMove(1)} />
-        <SmallButton label="Delete" onPress={onDelete} />
+        <SmallButton disabled={first} label={t("components.celebration.planning.moveUp")} onPress={() => onMove(-1)} />
+        <SmallButton disabled={last} label={t("components.celebration.planning.moveDown")} onPress={() => onMove(1)} />
+        <SmallButton label={t("components.celebration.planning.delete")} onPress={onDelete} />
       </View>
     </View>
   );
@@ -332,9 +335,9 @@ function SmallButton({
 }
 
 function groupLabel(group: PlanningReviewItem["group"]): string {
-  if (group === "first-move") return "First Move";
-  if (group === "priority") return "Priority Task";
-  return "Optional Task";
+  if (group === "first-move") return t("components.celebration.planning.groupFirstMove");
+  if (group === "priority") return t("components.celebration.planning.groupPriority");
+  return t("components.celebration.planning.groupOptional");
 }
 
 const styles = StyleSheet.create({

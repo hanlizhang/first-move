@@ -1,3 +1,4 @@
+import { componentsResources } from "./i18n/resources/components.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -20,22 +21,22 @@ const hydration = readFileSync(
 );
 
 test("Mobile exposes honest authenticated sync states and manual retry", () => {
-  for (const label of [
-    "Loading cloud progress",
-    "Set up sync",
-    "Pending sync",
-    "Syncing",
-    "Synced",
-    "Offline · retry pending",
-    "Sync error",
-  ]) {
-    assert.match(accountPanel, new RegExp(label.replace("·", "\\·")));
+  const copy = {
+    loadingCloud: "Loading cloud progress", setUpSync: "Set up sync",
+    pendingSync: "Pending sync", syncing: "Syncing", syncedUpToDate: "Synced · Up to date",
+    offlineRetryPending: "Offline · retry pending", syncError: "Sync error",
+    retryRefresh: "Retry and refresh", startFresh: "Start fresh",
+    continueGuest: "Continue as guest",
+  } as const;
+  for (const [suffix, label] of Object.entries(copy)) {
+    const key = `components.forms.account.${suffix}` as keyof typeof componentsResources.en;
+    assert.ok(accountPanel.includes(key));
+    assert.equal(componentsResources.en[key], label);
+    assert.ok(componentsResources["zh-Hans"][key]);
   }
-  assert.match(accountPanel, /Retry and refresh/);
-  assert.match(accountPanel, /Start fresh/);
-  assert.match(accountPanel, /does not upload or merge Guest progress/);
+  assert.match(accountPanel, /components.forms.account.freshSeparate/);
+  assert.match(componentsResources.en["components.forms.account.freshSeparate"], /does not upload or merge Guest progress/);
   assert.doesNotMatch(accountPanel, /deferred for iOS|canonical workspace|Web Sync v1/);
-  assert.match(accountPanel, /Continue as guest/);
   assert.match(provider, /syncRuntimeRef\.current\?\.retry\(\)/);
   assert.match(provider, /runtime\.startFresh\(\)/);
   assert.match(provider, /owner\.kind === "guest"/);

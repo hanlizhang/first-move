@@ -1,0 +1,63 @@
+First Move iOS 1.0.1 (3) — combined release candidate
+检查日期：2026-12-10（Asia/Shanghai）
+
+范围与版本依据
+此候选将已批准的 Cat Meow1 喵声、A-natural 呼噜和英语/简体中文国际化合并为一个 PR。
+用户于本次会话亲自确认：App Store Connect 线上版本 1.0.0，最大 build number 2，无其他上传。代理未登录 Apple，也未声称独立读取了 Apple 私有版本列表。
+据此将 app.json、validate-release-config.mjs 和 release-config.test.ts 同步准备为 1.0.1 (3)。
+独立分支：codex/release-ios-1.0.1。基线：origin/main 322dfc7020061c24434514e27e4591574fcae676。
+release 工作目录：/tmp/first-move-ios-1.0.1-release。原工作目录 /Users/zhanghanli/Projects/first-move 的 branch、文件和未提交内容保持原样。
+开始时备份并逐文件核验了 101 个修改/未跟踪文件；仅复制 70 个本轮 mobile 文件，再增加版本测试和本报告。
+Web、Landing Page、Supabase、根 PRD/TASKS、备案材料、未采用的 audio-review 候选均未纳入 PR。
+旧 AUDIO_ASSET_UPDATE、I18N_PLAN、I18N_IMPLEMENTATION 和文案审阅产物是历史记录；当前版本与交付安排以本文件为准。
+
+功能审查结果
+- 英文与简体中文各 894 条文案，键与插值参数匹配；包含所有 60 个离线建议、常规页面/详情/弹窗、错误、奖励和无障碍文案。
+- 全部 TSX 的静态可见文字与常用显示属性审查未发现遗漏；已知认证、同步、本地保存和声音错误均有对应本地化映射。
+- 默认 Follow System；手动 English / 简体中文立即更新，使用独立设备存储键持久化。缺失或损坏偏好回到系统选择；序列化写入保证快速切换时最后一次选择生效。
+- iOS 的系统语言读取在一次 App 运行内固定，系统语言变更需重新启动验证；App 内切换无需重启。
+- 语言切换不重建业务、声音、奖励 Provider，不将翻译内容用于协议比较或计时依赖。
+- 手写与历史任务/习惯/笔记/活动/Focus 标题保持原文；只有新生成、未编辑且未保存的建议按模板 ID 切换。
+- 关联任务/习惯的 Focus 空标题保留项目名称，优先级为手动标题 → 关联项目标题 → 本地化默认标题。两种计时模式及空白输入均有回归测试。
+- 现有系统字体和伸缩布局保留，日期与时长显示按语言格式化。品牌名、DELETE MY ACCOUNT 确认短语及用户邮箱保留原文；外部法律网页和认证邮件不在本次本地化范围。
+
+音效审查结果
+来源、作者、CC0 声明链接、实际使用的 HQ MP3 预览、处理方法和 SHA256 均记录于 mobile/assets/audio/SOURCES.md；并未将预览来源写成原始 WAV 下载。
+喵声：0.617 秒，素材 -21.96 LUFS / -14.92 dBTP；播放器 gain 0.45，默认播放约 -28.90 LUFS。
+呼噜：12.5 秒、48 kHz、双声道 PCM16；素材 -23.91 LUFS / -8.38 dBTP，播放器默认 gain 0.25，默认播放约 -35.95 LUFS。
+无削波。呼噜左右声道循环边界变化为 40/44 PCM，约 -58.27/-57.44 dBFS，与内部相邻采样变化中位数 36 接近；数值检查未发现明显断点，不能代替听感验收。
+播放器增益、两个开关默认关闭、静音模式、前后台停止、暂停/恢复和到期停止逻辑均未改动。声音策略/播放的原有 16 项测试全部通过。
+导出包内两个素材的完整 SHA256 均与已批准文件一致。
+
+旧版数据兼容性
+与之前 1.0.0 代码基线 606f6cc 比较，domain、local、cloud、auth、app-state 和 Supabase 客户端没有差异；与当前 main 比较，音频运行时和 eas.json 没有差异。
+没有数据迁移、清空存储、修改 schema-v8、表结构、同步 RPC、队列格式、任务/习惯 ID、奖励计算或账户隔离协议。
+语言偏好只新增 first-move:mobile:language:v1 设备键，不写入用户工作区或云缓存。
+现有存储、恢复、认证、同步、任务、Focus 和奖励回归测试全部通过。真实旧版安装上覆盖升级、离线队列恢复仍需 iPhone 验证。
+
+从独立 release 工作目录重新运行的检查
+依赖：在 mobile 目录执行 npm ci --offline --ignore-scripts --no-audit --no-fund 成功，使用提交的 lockfile 安装 836 个包；没有借用原工作目录的 node_modules。
+1. EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 npm run lint：通过，0 errors / warnings。
+2. npm run type-check：通过。
+3. npm test：352 tests，352 passed，0 failed / skipped / cancelled。
+4. npm run validate:release-config：public 与 introspect 均通过，确认 1.0.1 (3)、原 bundle ID/回调、en / zh-Hans 声明；无新增麦克风/摄像头/照片/追踪权限，无后台音频模式。
+5. EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 ./node_modules/.bin/expo install --check：通过。离线兼容检查使用当前 SDK 内置表，不代表在线检查最新版本。
+6. EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 ./node_modules/.bin/expo export --platform ios --output-dir /tmp/first-move-release-prep-20261210/ios-export：通过。
+   Hermes bundle：_expo/static/js/ios/entry-3bf6ca154798073557b37496566c5609.hbc，约 4.1 MB。
+   两个音频资源哈希与源文件一致；这是生产 JS/Hermes/资源导出，不是签名 IPA 或 EAS native build。
+7. git diff --check：通过；PR 文件范围检查为 mobile only；原工作区备份清单中的 101 个文件内容保持不变。
+检查日志、保全快照和导出产物：/tmp/first-move-release-prep-20261210。
+
+尚未进行的真机验收（合并 main / App Review 前必须由用户完成）
+1. 小屏与放大字体下的中英文换行、按钮可见性、长标题、弹窗、键盘及中文输入法；所有页面及动态错误/奖励的真实显示。
+2. 系统语言跟随、三个手动选项与重启恢复；用户草稿、历史记录和已保存建议始终保持原文。
+3. VoiceOver 标签、焦点、动态提示宣告；运行中的 Focus、Cat 动画和庆祝不因语言切换重新开始或重复奖励/喵叫。
+4. iPhone 扬声器与耳机试听舒适度；呼噜至少连续播放三个循环，三档音量，静音开关、暂停/继续/结束/到期、锁屏/离开 App 停止、耳机与蓝牙切换、系统音频中断。
+5. 保留旧版 App 数据后覆盖升级，检查任务/习惯/历史/积分/库存、Guest 与登录账号隔离、离线待同步更改和恢复联网同步。
+上述项目未由自动测试替代。本次没有运行 iPhone/模拟器视觉或音频验收。
+
+交付边界
+仅创建一个供用户审核的 release PR，不自动合并，不开启自动合并。
+在用户审核 PR 后，再按 PR 的完整 commit SHA 提供干净 clone/工作目录的构建与上传步骤；不能在含其他未提交文件的原工作目录直接构建。
+用户本人执行 EAS production build、选择准确 build 上传 TestFlight、Apple 登录授权和真机验收。
+本次没有执行 EAS build/submit、签名凭据操作、App Review、正式发布、定价或发行地区修改。

@@ -2,7 +2,7 @@
   "expo": {
     "name": "First Move: Start Small",
     "slug": "first-move-mobile",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "scheme": "firstmove",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
       "icon": "./assets/images/icon.png",
       "supportsTablet": false,
       "bundleIdentifier": "app.firstmove.mobile",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -34,6 +34,14 @@
           "recordAudioAndroid": false,
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "zh-Hans"]
+          }
         }
       ]
     ],

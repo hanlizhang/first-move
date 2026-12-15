@@ -1,3 +1,6 @@
+import { directionLabel } from "../i18n/labels.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { useMemo, useState } from "react";
 import {
   Modal,
@@ -34,20 +37,26 @@ export function FocusLinkPicker({
   options: readonly FocusLinkOption[];
   selectedKey: string;
 }) {
+  const { locale } = useI18n();
   const [visible, setVisible] = useState(false);
   const [query, setQuery] = useState("");
   const selected = findFocusLinkOption(options, selectedKey);
   const filtered = useMemo(
-    () => filterFocusLinkOptions(options, query),
-    [options, query],
+    () => {
+      const original = new Set(filterFocusLinkOptions(options, query));
+      const needle = query.trim().toLocaleLowerCase(locale);
+      return options.filter((option) => original.has(option) ||
+        `${directionLabel(option.direction, t)} ${t(option.kind === "task" ? "components.forms.focusLink.task" : "components.forms.focusLink.habit")}`.toLocaleLowerCase(locale).includes(needle));
+    },
+    [locale, options, query],
   );
   const tasks = filtered.filter((option) => option.kind === "task");
   const habits = filtered.filter((option) => option.kind === "habit");
   const selectedLabel = selected
-    ? `${selected.kind === "task" ? "Task" : "Habit"}: ${selected.title}`
+    ? t("components.forms.focusLink.selectedItem", { kind: t(selected.kind === "task" ? "components.forms.focusLink.task" : "components.forms.focusLink.habit"), title: selected.title })
     : selectedKey
-      ? "Existing linked item is unavailable"
-      : "No linked item";
+      ? t("components.forms.focusLink.unavailable")
+      : t("components.forms.focusLink.none");
 
   function open(): void {
     setQuery("");
@@ -63,8 +72,8 @@ export function FocusLinkPicker({
     <>
       <Text style={styles.inputLabel}>{label}</Text>
       <Pressable
-        accessibilityHint="Opens searchable Tasks and Habits"
-        accessibilityLabel={`${label}: ${selectedLabel}`}
+        accessibilityHint={t("components.forms.focusLink.openHint")}
+        accessibilityLabel={t("components.forms.focusLink.selectedA11y", { label, selectedLabel })}
         accessibilityRole="button"
         onPress={open}
         style={({ pressed }) => [styles.field, pressed && styles.pressed]}
@@ -87,26 +96,24 @@ export function FocusLinkPicker({
           <View accessibilityViewIsModal style={styles.modalHeader}>
             <View style={styles.headerText}>
               <Text accessibilityRole="header" style={styles.title}>
-                Link a Task or Habit
-              </Text>
+                {t("components.forms.focusLink.title")}</Text>
               <Text style={styles.description}>
-                Choose one active item, or continue without a link.
-              </Text>
+                {t("components.forms.focusLink.description")}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => setVisible(false)}
               style={({ pressed }) => [styles.close, pressed && styles.pressed]}
             >
-              <Text style={styles.closeText}>Close</Text>
+              <Text style={styles.closeText}>{t("components.forms.focusLink.close")}</Text>
             </Pressable>
           </View>
           <TextInput
-            accessibilityLabel="Search Tasks and Habits"
+            accessibilityLabel={t("components.forms.focusLink.searchA11y")}
             autoCapitalize="none"
             autoCorrect={false}
             onChangeText={setQuery}
-            placeholder="Search by title or direction"
+            placeholder={t("components.forms.focusLink.searchPlaceholder")}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             style={styles.search}
@@ -118,21 +125,21 @@ export function FocusLinkPicker({
             keyboardShouldPersistTaps="handled"
           >
             <PickerOption
-              detail="Continue without a link"
-              label="No linked item"
+              detail={t("components.forms.focusLink.withoutLink")}
+              label={t("components.forms.focusLink.none")}
               onPress={() => choose("")}
               selected={!selectedKey}
             />
             <OptionGroup
-              emptyLabel={query ? "No matching Tasks" : "No active Tasks"}
-              label="Tasks"
+              emptyLabel={query ? t("components.forms.focusLink.noMatchingTasks") : t("components.forms.focusLink.noActiveTasks")}
+              label={t("components.forms.focusLink.tasks")}
               onSelect={choose}
               options={tasks}
               selectedKey={selectedKey}
             />
             <OptionGroup
-              emptyLabel={query ? "No matching Habits" : "No active Habits"}
-              label="Habits"
+              emptyLabel={query ? t("components.forms.focusLink.noMatchingHabits") : t("components.forms.focusLink.noActiveHabits")}
+              label={t("components.forms.focusLink.habits")}
               onSelect={choose}
               options={habits}
               selectedKey={selectedKey}
@@ -165,7 +172,7 @@ function OptionGroup({
       {options.length ? (
         options.map((option) => (
           <PickerOption
-            detail={option.direction}
+            detail={directionLabel(option.direction, t)}
             key={option.key}
             label={option.title}
             onPress={() => onSelect(option.key)}
@@ -190,6 +197,7 @@ function PickerOption({
   onPress(): void;
   selected: boolean;
 }) {
+  useI18n();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -206,7 +214,7 @@ function PickerOption({
         <Text style={styles.optionDetail}>{detail}</Text>
       </View>
       <Text style={[styles.selection, selected && styles.selectionSelected]}>
-        {selected ? "Selected" : "Choose"}
+        {selected ? t("components.forms.focusLink.selected") : t("components.forms.focusLink.choose")}
       </Text>
     </Pressable>
   );

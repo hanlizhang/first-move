@@ -1,3 +1,6 @@
+import { directionLabel } from "../i18n/labels.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { DIRECTIONS, type Direction } from "../domain/models.ts";
@@ -44,14 +47,15 @@ export function DirectionPicker({
   onSelect(value: Direction): void;
   selected: Direction;
 }) {
+  useI18n();
   return (
     <>
-      <FormLabel>Direction</FormLabel>
+      <FormLabel>{t("components.celebration.planning.direction")}</FormLabel>
       <View accessibilityRole="radiogroup" style={styles.choiceList}>
         {DIRECTIONS.map((direction) => (
           <SelectionButton
             key={direction}
-            label={direction}
+            label={directionLabel(direction, t)}
             onPress={() => onSelect(direction)}
             selected={selected === direction}
           />

@@ -1,3 +1,8 @@
+import { translate as t } from "../../i18n/i18n.ts";
+import { m, renderMessage, systemMessage, type Message } from "../../i18n/messages.ts";
+import { newFocusLabel } from "../../i18n/flow-presenters.ts";
+import { useI18n } from "../../i18n/use-i18n.ts";
+import { directionLabel } from "../../i18n/labels.ts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
@@ -72,6 +77,7 @@ import {
 } from "../../theme/tokens.ts";
 
 export default function FocusScreen() {
+  useI18n();
   const { presentFocusCompletion } = useCelebrations();
   const router = useRouter();
   const {
@@ -89,7 +95,7 @@ export default function FocusScreen() {
   } = useFirstMoveApp();
   const [nowMs, setNowMs] = useState(Date.now);
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<string | Message>("");
   const [standaloneSetupForIntentId, setStandaloneSetupForIntentId] =
     useState<string>();
   const visualPreviewIntent = useMemo<ActivityIntent>(() => ({
@@ -260,8 +266,8 @@ export default function FocusScreen() {
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="Focus">
-        <LoadingState label="Loading your local Focus session…" />
+      <Screen title={t("routes.focus.focus.fe7f5")}>
+        <LoadingState label={t("routes.focus.loadingYourLocalFocusSession.34819")} />
       </Screen>
     );
   }
@@ -288,7 +294,7 @@ export default function FocusScreen() {
             />
           ) : undefined
         }
-        title={visualPreviewActive ? undefined : "Focus"}
+        title={visualPreviewActive ? undefined : t("routes.focus.focus.fe7f5")}
       >
         {visualPreview === "idle" || visualPreview === "idle-with-history" ? (
           focusSetup
@@ -332,16 +338,16 @@ export default function FocusScreen() {
       immersive={Boolean(openSession)}
       scroll={requiresFocusOverflow}
       secondary={idleSessionReview}
-      title={openSession ? undefined : "Focus"}
+      title={openSession ? undefined : t("routes.focus.focus.fe7f5")}
     >
       {localWorkspaceMessage ? (
         <Card tone="danger">
-          <Body>{localWorkspaceMessage}</Body>
+          <Body>{systemMessage(localWorkspaceMessage)}</Body>
         </Card>
       ) : null}
       {notice && !openSession ? (
         <Card>
-          <Body>{notice}</Body>
+          <Body>{renderMessage(notice)}</Body>
         </Card>
       ) : null}
 
@@ -360,10 +366,10 @@ export default function FocusScreen() {
             void saveChange(
               (state) => cancelSession(state, openSession.id),
               pendingAssisted
-                ? "Cancelled. Your pending First Move is still ready."
+                ? m("routes.focus.cancelledYourPendingFirstMoveIsStill.6fe0d")
                 : assisted
-                  ? "Cancelled. Your saved First Move is unchanged."
-                  : "Cancelled. No focus time was saved.",
+                  ? m("routes.focus.cancelledYourSavedFirstMoveIsUnchanged.e00ab")
+                  : m("routes.focus.cancelledNoFocusTimeWasSaved.932ec"),
             );
           }}
           onPause={() =>
@@ -373,13 +379,13 @@ export default function FocusScreen() {
                 next.sessions.find((session) => session.id === openSession.id)
                   ?.status === "completed"
                   ? ""
-                  : "Paused. Your elapsed time is saved.",
+                  : m("routes.focus.pausedYourElapsedTimeIsSaved.017d3"),
             )
           }
           onResume={() =>
             void saveChange(
               (state, current) => resumeSession(state, openSession.id, current),
-              "Resumed from your saved time.",
+              m("routes.focus.resumedFromYourSavedTime.9d4f7"),
             )
           }
           onStop={() =>
@@ -408,14 +414,14 @@ export default function FocusScreen() {
             void saveChange(
               (state, current) =>
                 acknowledgeSession(state, linkedResultSession.id, current),
-              "First Move finished for now.",
+              m("routes.focus.firstMoveFinishedForNow.63b47"),
             )
           }
           onKeepGoing={() =>
             void saveChange(
               (state, current) =>
                 continueLinkedSession(state, linkedResultSession.id, current),
-              "You are continuing with the same First Move.",
+              m("routes.focus.youAreContinuingWithTheSameFirst.a3d4f"),
             )
           }
           session={linkedResultSession}
@@ -427,7 +433,7 @@ export default function FocusScreen() {
               <View style={styles.alternateFocusSetup}>
                 <SecondaryButton
                   disabled={saving || !workspaceEditable}
-                  title="Back to my First Move"
+                  title={t("routes.focus.backToMyFirstMove.9b23d")}
                   onPress={() => setStandaloneSetupForIntentId(undefined)}
                 />
                 {focusSetup}
@@ -463,7 +469,7 @@ export default function FocusScreen() {
 
   async function saveChange(
     recipe: (state: AppState, current: number) => AppState,
-    successNotice: string | ((next: AppState) => string),
+    successNotice: Message | ((next: AppState) => Message),
   ): Promise<boolean> {
     if (saving || !workspaceEditable) return false;
     const current = Date.now();
@@ -490,10 +496,10 @@ export default function FocusScreen() {
     if (next && changed) {
       if (closedSession) presentFocusCompletion(closedSession);
       setNotice(
-        typeof successNotice === "string" ? successNotice : successNotice(next),
+        typeof successNotice === "function" ? successNotice(next) : successNotice,
       );
     } else if (next) {
-      setNotice("That Focus change is no longer available. Your saved data was not changed.");
+      setNotice(m("routes.focus.thatFocusChangeIsNoLongerAvailable.b92b8"));
     }
     return Boolean(next && changed);
   }
@@ -601,12 +607,12 @@ function ActiveSessionCard({
     <View style={[styles.activeSessionCard, { width: parentWidth }]}>
       <View style={styles.activeSessionInfo}>
         {session.linkedIntentId ? (
-          <Text style={styles.firstMoveEyebrow}>YOUR FIRST MOVE</Text>
+          <Text style={styles.firstMoveEyebrow}>{t("routes.focus.yourFirstMove.14a76")}</Text>
         ) : null}
         <Text
           accessibilityLabel={
             session.linkedIntentId
-              ? `Your First Move. ${session.label}`
+              ? t("routes.focus.yourFirstMoveSessionLabel.d3fc1", { label: session.label })
               : session.label
           }
           ellipsizeMode="tail"
@@ -616,18 +622,16 @@ function ActiveSessionCard({
           {session.label}
         </Text>
         <Text style={styles.activeSessionMeta}>
-          {session.direction}
+          {directionLabel(session.direction, t)}
           {session.mode === "countdown"
-            ? ` · ${session.targetDurationMinutes ?? 0} min`
-            : " · Stopwatch"}
+            ? t("routes.focus.sessionTargetdurationminutesMin.3ada1", { count: session.targetDurationMinutes ?? 0 })
+            : t("routes.focus.stopwatch.cd860")}
         </Text>
       </View>
       <View style={[styles.timerPresentation, { height: ringSize, width: "100%" }]}>
         <PixelFocusRing
-          accessibilityLabel={`${formatDuration(displayMs)} ${
-            session.mode === "countdown" ? "remaining" : "elapsed"
-          }`}
-          label={session.mode === "countdown" ? "Focus" : "Stopwatch"}
+          accessibilityLabel={t("routes.focus.formatdurationDisplaymsSessionModeCountdownRemainingElapsed.66f09", { duration: formatDuration(displayMs), modeLabel: session.mode === "countdown" ? t("routes.focus.remaining") : t("routes.focus.elapsed") })}
+          label={session.mode === "countdown" ? t("routes.focus.focus.fe7f5") : t("routes.focus.stopwatch.15bd6")}
           live
           progress={progress}
           size={ringSize}
@@ -636,7 +640,7 @@ function ActiveSessionCard({
       </View>
       <View style={styles.focusSleepingKitten}>
         <PixelKitten
-          accessibilityLabel="Sleeping pixel kitten resting beneath the Focus timer"
+          accessibilityLabel={t("routes.focus.sleepingPixelKittenRestingBeneathTheFocus.c4885")}
           pose="sleeping"
           showFloor={false}
         />
@@ -653,7 +657,7 @@ function ActiveSessionCard({
           ]}
         >
           <Text style={styles.focusPrimaryButtonText}>
-            {session.status === "running" ? "Pause" : "Resume"}
+            {session.status === "running" ? t("routes.focus.pause.78196") : t("routes.focus.resume.b3bd0")}
           </Text>
         </Pressable>
         <Pressable
@@ -666,7 +670,7 @@ function ActiveSessionCard({
             saving && styles.focusActionDisabled,
           ]}
         >
-          <Text style={styles.focusSecondaryButtonText}>Stop and save</Text>
+          <Text style={styles.focusSecondaryButtonText}>{t("routes.focus.stopAndSave.4c004")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -678,7 +682,7 @@ function ActiveSessionCard({
             saving && styles.focusActionDisabled,
           ]}
         >
-          <Text style={styles.focusCancelButtonText}>Cancel this session</Text>
+          <Text style={styles.focusCancelButtonText}>{t("routes.focus.cancelThisSession.d7b11")}</Text>
         </Pressable>
       </View>
     </View>
@@ -715,9 +719,9 @@ function PendingFirstMoveCard({
   return (
     <View style={[styles.pendingFocus, { width: parentWidth }]}>
       <View style={styles.pendingFocusCopy}>
-        <Label>YOUR FIRST MOVE</Label>
+        <Label>{t("routes.focus.yourFirstMove.14a76")}</Label>
         <Text
-          accessibilityLabel={`Your First Move. ${intent.moveText}`}
+          accessibilityLabel={t("routes.focus.yourFirstMoveIntentMovetext.6e1cf", { moveText: intent.moveText })}
           ellipsizeMode="tail"
           numberOfLines={2}
           style={styles.pendingMoveTitle}
@@ -725,21 +729,20 @@ function PendingFirstMoveCard({
           {intent.moveText}
         </Text>
         <Text style={styles.nextMoveMeta}>
-          {intent.direction} · {intent.intendedDurationMinutes} min
-        </Text>
+          {directionLabel(intent.direction, t)} · {t("routes.focus.minuteDuration", { count: intent.intendedDurationMinutes })}</Text>
       </View>
       <View style={styles.pendingFocusHero}>
         <View style={[styles.idleRingStage, { height: ringSize }]}>
           <PixelFocusRing
-            accessibilityLabel={`${intent.intendedDurationMinutes} minute First Move countdown ready`}
-            label="Focus"
+            accessibilityLabel={t("routes.focus.intentIntendeddurationminutesMinuteFirstMoveCountdownReady.bc059", { count: intent.intendedDurationMinutes })}
+            label={t("routes.focus.focus.fe7f5")}
             size={ringSize}
             value={formatDuration(intent.intendedDurationMinutes * 60_000)}
           />
         </View>
         <View style={styles.focusSleepingKitten}>
           <PixelKitten
-            accessibilityLabel="Sleeping pixel kitten beside the First Move timer"
+            accessibilityLabel={t("routes.focus.sleepingPixelKittenBesideTheFirstMove.66bf5")}
             pose="sleeping"
             showFloor={false}
           />
@@ -748,7 +751,7 @@ function PendingFirstMoveCard({
       <View style={styles.pendingFocusActions}>
         <PrimaryButton
           disabled={disabled}
-          title="Start this move"
+          title={t("routes.focus.startThisMove.f9f4e")}
           onPress={onStart}
         />
         <Pressable
@@ -761,7 +764,7 @@ function PendingFirstMoveCard({
             disabled && styles.focusActionDisabled,
           ]}
         >
-          <Text style={styles.pendingAlternateText}>Start a different focus</Text>
+          <Text style={styles.pendingAlternateText}>{t("routes.focus.startADifferentFocus.ab3d6")}</Text>
         </Pressable>
       </View>
     </View>
@@ -787,14 +790,14 @@ function LinkedFirstMoveResult({
   return (
     <View style={styles.linkedResult}>
       <View style={styles.linkedResultSummary}>
-        <Label>FIRST MOVE SAVED</Label>
+        <Label>{t("routes.focus.firstMoveSaved.5e65d")}</Label>
         <Heading>
           {stopped
-            ? "You stopped when you chose. Your time is saved."
-            : "You made the first move."}
+            ? t("routes.focus.youStoppedWhenYouChoseYourTime.5930e")
+            : t("routes.focus.youMadeTheFirstMove.c7e68")}
         </Heading>
         <Text
-          accessibilityLabel={`Actual focus time ${formatDuration(session.actualElapsedMs ?? 0)}`}
+          accessibilityLabel={t("routes.focus.actualFocusTimeFormatdurationSessionActualelapsedms.e7691", { duration: formatDuration(session.actualElapsedMs ?? 0) })}
           style={styles.linkedResultDuration}
         >
           {formatDuration(session.actualElapsedMs ?? 0)}
@@ -809,23 +812,22 @@ function LinkedFirstMoveResult({
           {intent.moveText}
         </Text>
         <Text style={styles.linkedResultMeta}>
-          {intent.direction} · {intent.intendedDurationMinutes} min intended
-        </Text>
+          {directionLabel(intent.direction, t)} · {t("routes.focus.intendedMinutes", { count: intent.intendedDurationMinutes })}</Text>
       </View>
       <View style={styles.linkedResultActions}>
-        <PrimaryButton disabled={disabled} title="Done" onPress={onDone} />
+        <PrimaryButton disabled={disabled} title={t("routes.focus.done.e9b45")} onPress={onDone} />
         <View style={styles.linkedResultSecondaryActions}>
           <View style={styles.linkedResultSecondaryAction}>
             <SecondaryButton
               disabled={disabled}
-              title="Keep going"
+              title={t("routes.focus.keepGoing.6902b")}
               onPress={onKeepGoing}
             />
           </View>
           <View style={styles.linkedResultSecondaryAction}>
             <SecondaryButton
               disabled={disabled}
-              title="Another First Move"
+              title={t("routes.focus.anotherFirstMove.6490d")}
               onPress={onAnotherFirstMove}
             />
           </View>
@@ -899,7 +901,7 @@ function FocusModeSelector({
     <View accessibilityRole="tablist" style={styles.modeSelector}>
       {(["countdown", "stopwatch"] as const).map((option) => {
         const selected = mode === option;
-        const label = option === "countdown" ? "Countdown" : "Stopwatch";
+        const label = option === "countdown" ? t("routes.focus.countdown.b307e") : t("routes.focus.stopwatch.15bd6");
         return (
           <Pressable
             accessibilityRole="tab"
@@ -966,31 +968,31 @@ function CountdownSetup({
           <PixelFocusRing
             accessibilityLabel={
               duration === undefined
-                ? "Custom countdown duration is invalid"
-                : `${duration} minute countdown selected`
+                ? t("routes.focus.customCountdownDurationIsInvalid.bb325")
+                : t("routes.focus.durationMinuteCountdownSelected.80518", { count: duration })
             }
-            label="Focus"
+            label={t("routes.focus.focus.fe7f5")}
             size={ringSize}
             value={duration === undefined ? "--:--" : formatDuration(duration * 60_000)}
           />
         </View>
         <View style={styles.focusSleepingKitten}>
           <PixelKitten
-            accessibilityLabel="Sleeping pixel kitten beside the Focus ring"
+            accessibilityLabel={t("routes.focus.sleepingPixelKittenBesideTheFocusRing.64b8d")}
             pose="sleeping"
             showFloor={false}
           />
         </View>
         <View style={styles.focusStartButton}>
           <PrimaryButton
-            accessibilityLabel="Start countdown focus"
+            accessibilityLabel={t("routes.focus.startCountdownFocus.e229d")}
             disabled={disabled || duration === undefined}
-            title="Start Focus"
+            title={t("routes.focus.startFocus.ad2ee")}
             onPress={() => {
               if (duration === undefined) return;
               onStart({
                 direction,
-                label: label || undefined,
+                label: newFocusLabel(label, "countdown", t, findFocusLinkOption(linkOptions, linkKey)?.title),
                 durationMinutes: duration,
                 ...focusLinkFields(linkKey),
               });
@@ -1000,11 +1002,11 @@ function CountdownSetup({
       </View>
       <View style={styles.secondaryConfiguration}>
         <DisclosureButton
-          accessibilityLabel={`Edit focus. ${duration === undefined ? "Check custom time" : `${duration} minutes. Countdown`}`}
+          accessibilityLabel={t("routes.focus.editFocusDurationUndefinedCheckCustomTime.3581c", { durationDescription: duration === undefined ? t("routes.focus.checkCustomTime.d1842") : t("routes.focus.durationMinutesCountdown.12897", { count: duration }) })}
           expanded={customizeExpanded}
-          label="Edit focus"
+          label={t("routes.focus.editFocus.7186c")}
           onPress={() => setCustomizeExpanded((current) => !current)}
-          summary={duration === undefined ? "Check custom time" : `${duration} min · Countdown`}
+          summary={duration === undefined ? t("routes.focus.checkCustomTime.d1842") : t("routes.focus.durationMinCountdown.a798c", { count: duration })}
         />
         {customizeExpanded ? (
           <ScrollView
@@ -1013,14 +1015,14 @@ function CountdownSetup({
             style={styles.configurationScroller}
           >
             <View style={styles.customizePanel}>
-              <Text style={styles.configurationLabel}>Duration</Text>
+              <Text style={styles.configurationLabel}>{t("routes.focus.duration.13700")}</Text>
               <View accessibilityRole="radiogroup" style={styles.durationChoices}>
                 {FOCUS_COUNTDOWN_PRESETS.map((minutes) => (
                   <ChoiceButton
                     balanced
                     compact
                     key={minutes}
-                    label={`${minutes} min`}
+                    label={t("routes.focus.minutesMin.d039e", { count: minutes })}
                     onPress={() => {
                       setPreset(minutes);
                       setCustomMinutes("");
@@ -1032,15 +1034,15 @@ function CountdownSetup({
               </View>
               <DisclosureButton
                 expanded={customExpanded}
-                label="Custom"
+                label={t("routes.focus.custom.081ae")}
                 onPress={() => setCustomExpanded((current) => !current)}
-                summary={customMinutes && customDuration ? `${customDuration} min` : undefined}
+                summary={customMinutes && customDuration ? t("routes.focus.customdurationMin.29684", { count: customDuration }) : undefined}
               />
               {customExpanded ? (
                 <View style={styles.customDurationPanel}>
-                  <Text style={styles.inputLabel}>Custom minutes</Text>
+                  <Text style={styles.inputLabel}>{t("routes.focus.customMinutes.a4732")}</Text>
                   <TextInput
-                    accessibilityLabel="Custom countdown minutes"
+                    accessibilityLabel={t("routes.focus.customCountdownMinutes.cdccf")}
                     keyboardType="number-pad"
                     maxLength={3}
                     onChangeText={setCustomMinutes}
@@ -1051,12 +1053,11 @@ function CountdownSetup({
                   />
                   {customMinutes && customDuration === undefined ? (
                     <Text accessibilityLiveRegion="polite" style={styles.validationText}>
-                      Enter a whole number from 1 to 720.
-                    </Text>
+                      {t("routes.focus.enterAWholeNumberFromTo.af07d")} </Text>
                   ) : null}
                 </View>
               ) : null}
-              <Text style={styles.configurationLabel}>Mode</Text>
+              <Text style={styles.configurationLabel}>{t("routes.focus.mode.a7b93")}</Text>
               <FocusModeSelector mode={mode} onSelect={onModeSelect} />
               <DetailsDisclosure
                 expanded={detailsExpanded}
@@ -1117,28 +1118,28 @@ function StopwatchSetup({
       <View style={styles.idleFocusHero}>
         <View style={[styles.idleRingStage, { height: ringSize }]}>
           <PixelFocusRing
-            accessibilityLabel="Stopwatch ready at zero minutes"
-            label="Stopwatch"
+            accessibilityLabel={t("routes.focus.stopwatchReadyAtZeroMinutes.7cf1a")}
+            label={t("routes.focus.stopwatch.15bd6")}
             size={ringSize}
             value="00:00"
           />
         </View>
         <View style={styles.focusSleepingKitten}>
           <PixelKitten
-            accessibilityLabel="Sleeping pixel kitten beside the Focus ring"
+            accessibilityLabel={t("routes.focus.sleepingPixelKittenBesideTheFocusRing.64b8d")}
             pose="sleeping"
             showFloor={false}
           />
         </View>
         <View style={styles.focusStartButton}>
           <PrimaryButton
-            accessibilityLabel="Start stopwatch focus"
+            accessibilityLabel={t("routes.focus.startStopwatchFocus.ea30b")}
             disabled={disabled}
-            title="Start Focus"
+            title={t("routes.focus.startFocus.ad2ee")}
             onPress={() =>
               onStart({
                 direction,
-                label: label || undefined,
+                label: newFocusLabel(label, "stopwatch", t, findFocusLinkOption(linkOptions, linkKey)?.title),
                 ...focusLinkFields(linkKey),
               })
             }
@@ -1147,11 +1148,11 @@ function StopwatchSetup({
       </View>
       <View style={styles.secondaryConfiguration}>
         <DisclosureButton
-          accessibilityLabel="Edit focus. Stopwatch"
+          accessibilityLabel={t("routes.focus.editFocusStopwatch.8a9a2")}
           expanded={customizeExpanded}
-          label="Edit focus"
+          label={t("routes.focus.editFocus.7186c")}
           onPress={() => setCustomizeExpanded((current) => !current)}
-          summary="Stopwatch"
+          summary={t("routes.focus.stopwatch.15bd6")}
         />
         {customizeExpanded ? (
           <ScrollView
@@ -1160,7 +1161,7 @@ function StopwatchSetup({
             style={styles.configurationScroller}
           >
             <View style={styles.customizePanel}>
-              <Text style={styles.configurationLabel}>Mode</Text>
+              <Text style={styles.configurationLabel}>{t("routes.focus.mode.a7b93")}</Text>
               <FocusModeSelector mode={mode} onSelect={onModeSelect} />
               <DetailsDisclosure
                 expanded={detailsExpanded}
@@ -1207,19 +1208,19 @@ function SetupDetails({
 }) {
   return (
     <View style={styles.detailsPanel}>
-      <Text style={styles.inputLabel}>Activity title (optional)</Text>
+      <Text style={styles.inputLabel}>{t("routes.focus.activityTitleOptional.5eebc")}</Text>
       <TextInput
-        accessibilityLabel={`${mode === "countdown" ? "Countdown" : "Stopwatch"} activity title`}
+        accessibilityLabel={t("routes.focus.modeCountdownCountdownStopwatchActivityTitle.12670", { modeLabel: mode === "countdown" ? t("routes.focus.countdown.b307e") : t("routes.focus.stopwatch.15bd6") })}
         maxLength={160}
         onChangeText={onLabelChange}
-        placeholder={mode === "countdown" ? "Focus time" : "Tracked time"}
+        placeholder={mode === "countdown" ? t("routes.focus.focusTime.b751e") : t("routes.focus.trackedTime.7460f")}
         placeholderTextColor={colors.textMuted}
         style={styles.textInput}
         value={label}
       />
       <DirectionPicker compact onSelect={onDirectionChange} selected={direction} />
       <FocusLinkPicker
-        label="Link to a Task or Habit (optional)"
+        label={t("routes.focus.linkToATaskOrHabitOptional.17aa9")}
         onSelect={onLinkChange}
         options={linkOptions}
         selectedKey={linkKey}
@@ -1243,7 +1244,7 @@ function DetailsDisclosure({
     <View style={styles.detailsDisclosure}>
       <DisclosureButton
         expanded={expanded}
-        label="Details"
+        label={t("routes.focus.details.dc3de")}
         onPress={onPress}
         summary={expanded ? undefined : summary}
       />
@@ -1312,7 +1313,7 @@ function SessionReview({
         : "",
   );
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message>("");
   const relationship = sessionRelationshipLabel(session, state, linkOptions);
   const currentLinkUnavailable = Boolean(linkKey) && !findFocusLinkOption(linkOptions, linkKey);
 
@@ -1338,7 +1339,7 @@ function SessionReview({
     });
     setSaving(false);
     if (!next || !changed) {
-      setError("These details could not be saved. Your original Session is still safe.");
+      setError(m("routes.focus.theseDetailsCouldNotBeSavedYour.35413"));
       return;
     }
     setEditing(false);
@@ -1361,10 +1362,10 @@ function SessionReview({
   return (
     <View style={[styles.sessionReview, editing && styles.sessionReviewEditing]}>
       <Label>
-        Last focus · {session.status === "completed" ? "Completed" : "Stopped intentionally"}
+        {t("routes.focus.lastFocus.f9bf1")} {session.status === "completed" ? t("routes.focus.completed.1798b") : t("routes.focus.stoppedIntentionally.c9c0f")}
       </Label>
       <Text
-        accessibilityLabel={`Actual focus time ${formatDuration(session.actualElapsedMs ?? 0)}`}
+        accessibilityLabel={t("routes.focus.actualFocusTimeFormatdurationSessionActualelapsedms.e7691", { duration: formatDuration(session.actualElapsedMs ?? 0) })}
         style={styles.reviewDuration}
       >
         {formatDuration(session.actualElapsedMs ?? 0)}
@@ -1373,7 +1374,7 @@ function SessionReview({
       {!editing ? (
         <>
           <Text style={styles.reviewMeta}>
-            {session.direction} · {relationship}
+            {directionLabel(session.direction, t)} · {relationship}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -1385,17 +1386,17 @@ function SessionReview({
               !workspaceEditable && styles.focusActionDisabled,
             ]}
           >
-            <Text style={styles.editDetailsText}>Edit details</Text>
+            <Text style={styles.editDetailsText}>{t("routes.focus.editDetails.4173a")}</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Text style={styles.inputLabel}>Activity title</Text>
+          <Text style={styles.inputLabel}>{t("routes.focus.activityTitle.60a40")}</Text>
           <TextInput
-            accessibilityLabel="Saved focus activity title"
+            accessibilityLabel={t("routes.focus.savedFocusActivityTitle.91fc5")}
             maxLength={160}
             onChangeText={setLabel}
-            placeholder="What did you do?"
+            placeholder={t("routes.focus.whatDidYouDo.34141")}
             placeholderTextColor={colors.textMuted}
             style={styles.textInput}
             value={label}
@@ -1403,22 +1404,22 @@ function SessionReview({
           <DirectionPicker onSelect={setDirection} selected={direction} />
           {session.linkedIntentId ? (
             <View style={styles.retainedRelationship}>
-              <Text style={styles.inputLabel}>Linked First Move retained</Text>
+              <Text style={styles.inputLabel}>{t("routes.focus.linkedFirstMoveRetained.48e45")}</Text>
               <Body muted>{relationship}</Body>
             </View>
           ) : currentLinkUnavailable ? (
             <View style={styles.retainedRelationship}>
-              <Text style={styles.inputLabel}>Current linked item retained</Text>
+              <Text style={styles.inputLabel}>{t("routes.focus.currentLinkedItemRetained.6dc90")}</Text>
               <Body muted>{relationship}</Body>
               <SecondaryButton
                 disabled={saving || !workspaceEditable}
-                title="Change linked item"
+                title={t("routes.focus.changeLinkedItem.ad67f")}
                 onPress={() => setLinkKey("")}
               />
             </View>
           ) : (
             <FocusLinkPicker
-              label="Linked Task or Habit (optional)"
+              label={t("routes.focus.linkedTaskOrHabitOptional.2beef")}
               onSelect={setLinkKey}
               options={linkOptions}
               selectedKey={linkKey}
@@ -1426,17 +1427,17 @@ function SessionReview({
           )}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={styles.validationText}>
-              {error}
+              {renderMessage(error)}
             </Text>
           ) : null}
           <PrimaryButton
             disabled={saving || !workspaceEditable || !label.trim()}
-            title="Save changes"
+            title={t("routes.focus.saveChanges.17935")}
             onPress={() => void saveReview()}
           />
           <SecondaryButton
             disabled={saving || !workspaceEditable}
-            title="Cancel editing"
+            title={t("routes.focus.cancelEditing.26bbc")}
             onPress={cancelEdit}
           />
         </>
@@ -1456,13 +1457,13 @@ function DirectionPicker({
 }) {
   return (
     <>
-      <Text style={styles.inputLabel}>Direction</Text>
+      <Text style={styles.inputLabel}>{t("routes.focus.direction.fd8e4")}</Text>
       <View accessibilityRole="radiogroup" style={compact ? styles.choiceRow : styles.choiceList}>
         {DIRECTIONS.map((direction) => (
           <ChoiceButton
             compact={compact}
             key={direction}
-            label={direction}
+            label={directionLabel(direction, t)}
             onPress={() => onSelect(direction)}
             selected={selected === direction}
           />
@@ -1522,13 +1523,13 @@ function focusDetailsSummary(
   const linked = findFocusLinkOption(options, linkKey);
   const trimmedLabel = label.trim();
   if (linked) {
-    parts.push(`${linked.kind === "task" ? "Task" : "Habit"}: ${linked.title}`);
+    parts.push(t("routes.focus.linkedKindTaskTaskHabitLinkedTitle.6a836", { kindLabel: linked.kind === "task" ? t("routes.focus.task.7bb0d") : t("routes.focus.habit.cef8a"), title: linked.title }));
   }
   if (trimmedLabel && trimmedLabel !== linked?.title) parts.push(trimmedLabel);
-  if (direction !== DIRECTIONS[0]) parts.push(direction);
+  if (direction !== DIRECTIONS[0]) parts.push(directionLabel(direction, t));
   return parts.length > 0
     ? parts.join(" · ")
-    : "Title, direction, or linked Task/Habit";
+    : t("routes.focus.titleDirectionOrLinkedTaskHabit.6ac09");
 }
 
 function intentRelationshipLabel(
@@ -1540,15 +1541,15 @@ function intentRelationshipLabel(
     const title =
       state?.tasks.find((candidate) => candidate.id === intent.linkedTaskId)?.title ??
       findFocusLinkOption(options, focusLinkKey("task", intent.linkedTaskId))?.title;
-    return title ? `Task: ${title}` : "Task currently unavailable";
+    return title ? t("routes.focus.taskTitle.14b96", { title }) : t("routes.focus.taskCurrentlyUnavailable.e83e0");
   }
   if (intent.linkedHabitId) {
     const title =
       state?.habits.find((candidate) => candidate.id === intent.linkedHabitId)?.title ??
       findFocusLinkOption(options, focusLinkKey("habit", intent.linkedHabitId))?.title;
-    return title ? `Habit: ${title}` : "Habit currently unavailable";
+    return title ? t("routes.focus.habitTitle.dd7f6", { title }) : t("routes.focus.habitCurrentlyUnavailable.a405d");
   }
-  return "No linked item";
+  return t("routes.focus.noLinkedItem.27c89");
 }
 
 function sessionRelationshipLabel(
@@ -1561,22 +1562,22 @@ function sessionRelationshipLabel(
       (candidate) => candidate.id === session.linkedIntentId,
     );
     return intent
-      ? `First Move: ${intent.moveText} · ${intentRelationshipLabel(intent, options, state)}`
-      : "Linked First Move retained";
+      ? t("routes.focus.firstMoveIntentMovetextIntentrelationshiplabelIntentOptions.af8fb", { moveText: intent.moveText, relationship: intentRelationshipLabel(intent, options, state) })
+      : t("routes.focus.linkedFirstMoveRetained.48e45");
   }
   if (session.linkedTaskId) {
     const title =
       state.tasks.find((candidate) => candidate.id === session.linkedTaskId)?.title ??
       findFocusLinkOption(options, focusLinkKey("task", session.linkedTaskId))?.title;
-    return title ? `Task: ${title}` : "Linked Task currently unavailable";
+    return title ? t("routes.focus.taskTitle.14b96", { title }) : t("routes.focus.linkedTaskCurrentlyUnavailable.fe0d3");
   }
   if (session.linkedHabitId) {
     const title =
       state.habits.find((candidate) => candidate.id === session.linkedHabitId)?.title ??
       findFocusLinkOption(options, focusLinkKey("habit", session.linkedHabitId))?.title;
-    return title ? `Habit: ${title}` : "Linked Habit currently unavailable";
+    return title ? t("routes.focus.habitTitle.dd7f6", { title }) : t("routes.focus.linkedHabitCurrentlyUnavailable.eacb1");
   }
-  return "No linked item";
+  return t("routes.focus.noLinkedItem.27c89");
 }
 
 function formatDuration(milliseconds: number): string {

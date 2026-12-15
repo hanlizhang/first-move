@@ -1,3 +1,7 @@
+import { m, renderMessage, type Message } from "../i18n/messages.ts";
+import { systemMessage } from "../i18n/messages.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -17,6 +21,7 @@ import {
 } from "./ui.tsx";
 
 export function AccountDeletionPanel() {
+  useI18n();
   const {
     auth,
     deleteAccount,
@@ -25,34 +30,32 @@ export function AccountDeletionPanel() {
   const [expanded, setExpanded] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [pending, setPending] = useState<"reauth" | "delete">();
-  const [feedback, setFeedback] = useState<string>();
+  const [feedback, setFeedback] = useState<Message>();
 
   if (auth.status !== "authenticated") return null;
 
   return (
     <Card tone="danger">
-      <Label>Account deletion</Label>
-      <Heading>Delete account</Heading>
+      <Label>{t("components.forms.deletion.section")}</Label>
+      <Heading>{t("components.forms.deletion.title")}</Heading>
       <Body>
-        Permanently delete your First Move account and synced cloud data. This cannot be undone.
-      </Body>
+        {t("components.forms.deletion.warning")}</Body>
       {!expanded ? (
-        <DangerButton title="Delete account" onPress={() => setExpanded(true)} />
+        <DangerButton title={t("components.forms.deletion.title")} onPress={() => setExpanded(true)} />
       ) : (
         <View style={styles.confirmationGroup}>
           <Body>
-            First, request a fresh secure email link and open it on this device. Return here within five minutes to continue.
-          </Body>
+            {t("components.forms.deletion.reauthHelp")}</Body>
           <SecondaryButton
             disabled={Boolean(pending)}
-            title={pending === "reauth" ? "Sending secure link…" : "Email me a fresh sign-in link"}
+            title={pending === "reauth" ? t("components.forms.deletion.sendingSecureLink") : t("components.forms.deletion.emailFreshLink")}
             onPress={() => void reauthenticate()}
           />
           <Text style={styles.inputLabel}>
-            Type {MOBILE_ACCOUNT_DELETION_CONFIRMATION} to confirm
+            {t("components.forms.deletion.typeToConfirm", { confirmation: MOBILE_ACCOUNT_DELETION_CONFIRMATION })}
           </Text>
           <TextInput
-            accessibilityLabel="Account deletion confirmation"
+            accessibilityLabel={t("components.forms.deletion.confirmationA11y")}
             autoCapitalize="characters"
             autoCorrect={false}
             onChangeText={setConfirmation}
@@ -66,12 +69,12 @@ export function AccountDeletionPanel() {
               Boolean(pending) ||
               confirmation !== MOBILE_ACCOUNT_DELETION_CONFIRMATION
             }
-            title={pending === "delete" ? "Starting deletion…" : "Permanently delete account"}
+            title={pending === "delete" ? t("components.forms.deletion.startingDeletion") : t("components.forms.deletion.permanentDelete")}
             onPress={() => void confirmDeletion()}
           />
           <SecondaryButton
             disabled={Boolean(pending)}
-            title="Keep my account"
+            title={t("components.forms.deletion.keepAccount")}
             onPress={() => {
               setExpanded(false);
               setConfirmation("");
@@ -82,7 +85,7 @@ export function AccountDeletionPanel() {
       )}
       {feedback ? (
         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
-          {feedback}
+          {typeof feedback === "string" ? systemMessage(feedback, t) : renderMessage(feedback, t)}
         </Text>
       ) : null}
     </Card>
@@ -103,18 +106,18 @@ export function AccountDeletionPanel() {
   }
 }
 
-function deletionFeedback(outcome: MobileAccountDeletionOutcome): string {
+function deletionFeedback(outcome: MobileAccountDeletionOutcome): Message {
   switch (outcome) {
     case "accepted":
-      return "Account deletion is in progress.";
+      return m("components.forms.deletion.inProgress");
     case "reauthentication-required":
-      return "Open a fresh sign-in link, then return here and confirm again within five minutes.";
+      return m("components.forms.deletion.reauthRequired");
     case "confirmation-required":
-      return `Type ${MOBILE_ACCOUNT_DELETION_CONFIRMATION} exactly.`;
+      return m("components.forms.deletion.typeExactly", { confirmation: MOBILE_ACCOUNT_DELETION_CONFIRMATION });
     case "denied":
-      return "Your secure session could not be verified. Sign in again before deleting the account.";
+      return m("components.forms.deletion.sessionUnverified");
     case "unavailable":
-      return "Account deletion is temporarily unavailable. Nothing was deleted; please try again.";
+      return m("components.forms.deletion.unavailable");
   }
 }
 

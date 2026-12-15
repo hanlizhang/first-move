@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -5,22 +7,23 @@ import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens
 import { DayPlanner } from "./day-planner.tsx";
 
 export function DayPlanFlow({ dateKey }: { dateKey: string }) {
+  useI18n();
   const [expanded, setExpanded] = useState(false);
 
   return (
     <View style={styles.flow}>
       <View style={styles.shell}>
         <Pressable
-          accessibilityLabel={`${expanded ? "Collapse" : "Open"} Plan my day`}
+          accessibilityLabel={t(expanded ? "components.celebration.planning.collapseA11y" : "components.celebration.planning.openA11y")}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           onPress={() => setExpanded((current) => !current)}
           style={({ pressed }) => [styles.summaryRow, pressed && styles.pressed]}
         >
           <View style={styles.summaryCopy}>
-            <Text style={styles.kicker}>OPTIONAL</Text>
-            <Text style={styles.title}>Plan my day</Text>
-            <Text style={styles.summary}>Choose a First Move and a few Tasks</Text>
+            <Text style={styles.kicker}>{t("components.celebration.planning.optionalKicker")}</Text>
+            <Text style={styles.title}>{t("components.celebration.planning.title")}</Text>
+            <Text style={styles.summary}>{t("components.celebration.planning.summary")}</Text>
           </View>
           <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.disclosure}>
             {expanded ? "−" : "+"}

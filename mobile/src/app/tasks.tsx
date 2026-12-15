@@ -1,3 +1,7 @@
+import { translate as t } from "../i18n/i18n.ts";
+import { m, renderMessage, systemMessage, type Message } from "../i18n/messages.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { directionLabel } from "../i18n/labels.ts";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -31,6 +35,7 @@ import {
 import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens.ts";
 
 export default function TasksScreen() {
+  useI18n();
   const router = useRouter();
   const { edit: requestedEdit } = useLocalSearchParams<{
     edit?: string | string[];
@@ -57,7 +62,7 @@ export default function TasksScreen() {
     requestedTask?.direction ?? DIRECTIONS[0],
   );
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<string | Message>("");
   const editingTask = editingId
     ? visibleTasks.find((candidate) => candidate.id === editingId)
     : undefined;
@@ -72,70 +77,69 @@ export default function TasksScreen() {
 
   if (localWorkspaceStatus === "loading") {
     return (
-      <Screen title="Tasks">
-        <LoadingState label="Loading Tasks from this device…" />
+      <Screen title={t("routes.tasks.tasks.090ec")}>
+        <LoadingState label={t("routes.tasks.loadingTasksFromThisDevice.59621")} />
       </Screen>
     );
   }
 
   return (
     <Screen
-      eyebrow="Today"
-      title="Tasks"
-      description="Keep one-off actions small and concrete. Once completed, a Task stays completed."
+      eyebrow={t("routes.tasks.today.24345")}
+      title={t("routes.tasks.tasks.090ec")}
+      description={t("routes.tasks.keepOneOffActionsSmallAndConcrete.3d300")}
     >
-      <SecondaryButton title="Back to Today" onPress={() => router.back()} />
+      <SecondaryButton title={t("routes.tasks.backToToday.b4e79")} onPress={() => router.back()} />
       {localWorkspaceMessage ? (
         <Card tone="danger">
-          <Body>{localWorkspaceMessage}</Body>
+          <Body>{systemMessage(localWorkspaceMessage)}</Body>
         </Card>
       ) : null}
       {notice ? (
         <Card>
-          <Body>{notice}</Body>
+          <Body>{renderMessage(notice)}</Body>
         </Card>
       ) : null}
       {!workspaceEditable && auth.status === "authenticated" ? (
         <Card tone="warning">
-          <Label>Editing unavailable</Label>
+          <Label>{t("routes.tasks.editingUnavailable.f31f6")}</Label>
           <Body>
-            Finish loading your account in Settings before changing Tasks.
-          </Body>
+            {t("routes.tasks.finishLoadingYourAccountInSettingsBefore.113d6")} </Body>
         </Card>
       ) : null}
 
       <Card>
-        <Label>{editingTask ? "Edit Task" : "New Task"}</Label>
-        <FormLabel>Task title</FormLabel>
+        <Label>{editingTask ? t("routes.tasks.editTask.9d0e0") : t("routes.tasks.newTask.cc3db")}</Label>
+        <FormLabel>{t("routes.tasks.taskTitle.624d9")}</FormLabel>
         <TitleInput
-          accessibilityLabel="Task title"
+          accessibilityLabel={t("routes.tasks.taskTitle.624d9")}
           onChangeText={setTitle}
-          placeholder="Open the document"
+          placeholder={t("routes.tasks.openTheDocument.b970d")}
           value={editorTitle}
         />
         <DirectionPicker onSelect={setDirection} selected={editorDirection} />
         <PrimaryButton
           disabled={saving || !workspaceEditable || !editorTitle.trim()}
-          title={editingTask ? "Save Task changes" : "Create Task"}
+          title={editingTask ? t("routes.tasks.saveTaskChanges.4d614") : t("routes.tasks.createTask.00c78")}
           onPress={() => void submitTask()}
         />
         {editingTask ? (
           <SecondaryButton
             disabled={saving}
-            title="Cancel editing"
+            title={t("routes.tasks.cancelEditing.26bbc")}
             onPress={resetEditor}
           />
         ) : null}
       </Card>
 
       <View style={styles.sectionHeader}>
-        <Label>Tasks</Label>
+        <Label>{t("routes.tasks.tasks.090ec")}</Label>
         <Text style={styles.count}>{visibleTasks.length}</Text>
       </View>
       {visibleTasks.length === 0 ? (
         <Card>
-          <Heading>No active Tasks</Heading>
-          <Body muted>Add one small action above.</Body>
+          <Heading>{t("routes.tasks.noActiveTasks.5f739")}</Heading>
+          <Body muted>{t("routes.tasks.addOneSmallActionAbove.cc44f")}</Body>
         </Card>
       ) : (
         visibleTasks.map((task) => (
@@ -148,8 +152,8 @@ export default function TasksScreen() {
               void saveChange(
                 (state) => toggleTaskCompletion(state, task.id, today),
                 task.completedOn.includes(today)
-                  ? "Task marked incomplete."
-                  : "Task completed.",
+                  ? m("routes.tasks.taskMarkedIncomplete.a497e")
+                  : m("routes.tasks.taskCompleted.133e7"),
               )
             }
             task={task}
@@ -171,7 +175,7 @@ export default function TasksScreen() {
               direction: editorDirection,
             })
           : addTask(state, { title: editorTitle, direction: editorDirection }),
-      editing ? "Task changes saved." : "Task created.",
+      editing ? m("routes.tasks.taskChangesSaved.ef1b5") : m("routes.tasks.taskCreated.88722"),
     );
     if (changed) resetEditor();
   }
@@ -191,17 +195,17 @@ export default function TasksScreen() {
 
   function confirmDelete(task: Task): void {
     Alert.alert(
-      "Delete this Task?",
-      "It will leave the active list. Existing Focus history keeps its stable relationship ID.",
+      t("routes.tasks.deleteThisTask.1bd57"),
+      t("routes.tasks.itWillLeaveTheActiveListExisting.28a8d"),
       [
-        { text: "Keep Task", style: "cancel" },
+        { text: t("routes.tasks.keepTask.c6b9e"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("routes.tasks.delete.f6fdb"),
           style: "destructive",
           onPress: () => {
             void saveChange(
               (state) => softDeleteTask(state, task.id),
-              "Task removed from the active list.",
+              m("routes.tasks.taskRemovedFromTheActiveList.e83b7"),
             ).then((changed) => {
               if (changed && editingId === task.id) resetEditor();
             });
@@ -213,7 +217,7 @@ export default function TasksScreen() {
 
   async function saveChange(
     recipe: (state: AppState) => AppState,
-    successNotice: string,
+    successNotice: Message,
   ): Promise<boolean> {
     if (saving) return false;
     setSaving(true);
@@ -226,7 +230,7 @@ export default function TasksScreen() {
     });
     setSaving(false);
     if (next && changed) setNotice(successNotice);
-    else if (next) setNotice("That Task change is no longer available. Nothing was changed.");
+    else if (next) setNotice(m("routes.tasks.thatTaskChangeIsNoLongerAvailable.274ec"));
     return Boolean(next && changed);
   }
 }
@@ -253,7 +257,7 @@ function EditableTaskCard({
       <View style={styles.itemHeading}>
         <View style={styles.itemText}>
           <Heading>{task.title}</Heading>
-          <Body muted>{task.direction}</Body>
+          <Body muted>{directionLabel(task.direction, t)}</Body>
         </View>
         <CompletionButton
           completed={completed}
@@ -265,15 +269,15 @@ function EditableTaskCard({
       </View>
       <View style={styles.actionRow}>
         <SecondaryButton
-          accessibilityLabel={`Edit ${task.title}`}
+          accessibilityLabel={t("routes.tasks.editTaskTitle.47519", { title: task.title })}
           disabled={disabled}
-          title="Edit"
+          title={t("routes.tasks.edit.53016")}
           onPress={onEdit}
         />
         <SecondaryButton
-          accessibilityLabel={`Delete ${task.title}`}
+          accessibilityLabel={t("routes.tasks.deleteTaskTitle.dedf3", { title: task.title })}
           disabled={disabled}
-          title="Delete"
+          title={t("routes.tasks.delete.f6fdb")}
           onPress={onDelete}
         />
       </View>
@@ -296,7 +300,7 @@ function CompletionButton({
 }) {
   return (
     <Pressable
-      accessibilityLabel={`${completed ? sameDay ? "Mark incomplete" : "Completed" : "Complete"} ${label}`}
+      accessibilityLabel={t("routes.tasks.completedSamedayMarkIncompleteCompletedCompleteLabel.40fa3", { action: completed ? sameDay ? t("routes.tasks.markIncomplete.3ae75") : t("routes.tasks.completed.1798b") : t("routes.tasks.complete.1f5a1"), label })}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: completed, disabled }}
       disabled={disabled}
@@ -309,7 +313,7 @@ function CompletionButton({
       ]}
     >
       <Text style={[styles.completionText, completed && styles.completionTextSelected]}>
-        {completed ? sameDay ? "Completed today" : "Completed" : "Complete Task"}
+        {completed ? sameDay ? t("routes.tasks.completedToday.f86a2") : t("routes.tasks.completed.1798b") : t("routes.tasks.completeTask.810ee")}
       </Text>
     </Pressable>
   );

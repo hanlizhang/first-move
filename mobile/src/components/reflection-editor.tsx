@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -16,20 +18,20 @@ interface ReflectionEditorProps {
   onSave(input: ReflectionInput): Promise<boolean>;
 }
 
-const TEXT_FIELDS: {
+function textFields(): {
   key: keyof Pick<
     ReflectionInput,
     "whatHelped" | "completed" | "difficult" | "nextStep" | "freeText"
   >;
   label: string;
   placeholder: string;
-}[] = [
-  { key: "whatHelped", label: "What helped?", placeholder: "A person, place, or small choice…" },
-  { key: "completed", label: "What did you do?", placeholder: "Anything that counts today…" },
-  { key: "difficult", label: "What felt difficult?", placeholder: "Name it without judging it…" },
-  { key: "nextStep", label: "One small next step", placeholder: "Make it easy to begin…" },
-  { key: "freeText", label: "Notes", placeholder: "Anything else you want to remember…" },
-];
+}[] { return [
+  { key: "whatHelped", label: t("components.forms.reflection.whatHelpedQuestion"), placeholder: t("components.forms.reflection.whatHelpedPlaceholder") },
+  { key: "completed", label: t("components.forms.reflection.whatDidQuestion"), placeholder: t("components.forms.reflection.whatDidPlaceholder") },
+  { key: "difficult", label: t("components.forms.reflection.difficultQuestion"), placeholder: t("components.forms.reflection.difficultPlaceholder") },
+  { key: "nextStep", label: t("components.forms.reflection.nextStepQuestion"), placeholder: t("components.forms.reflection.nextStepPlaceholder") },
+  { key: "freeText", label: t("components.forms.reflection.notes"), placeholder: t("components.forms.reflection.notesPlaceholder") },
+]; }
 
 export function ReflectionEditor({
   disabled,
@@ -37,6 +39,7 @@ export function ReflectionEditor({
   onDelete,
   onSave,
 }: ReflectionEditorProps) {
+  useI18n();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<ReflectionInput>(() => toInput(existing));
@@ -45,16 +48,16 @@ export function ReflectionEditor({
     return (
       <View style={styles.editor}>
         {existing ? <ReflectionPreview reflection={existing} /> : (
-          <Body muted>A few private words can help close the day gently.</Body>
+          <Body muted>{t("components.forms.reflection.empty")}</Body>
         )}
-        <Text style={styles.privacy}>Private on your workspace.</Text>
+        <Text style={styles.privacy}>{t("components.forms.reflection.privacy")}</Text>
         <SecondaryButton
           disabled={disabled}
           onPress={() => {
             setDraft(toInput(existing));
             setEditing(true);
           }}
-          title={existing ? "Edit reflection" : "Add reflection"}
+          title={existing ? t("components.forms.reflection.edit") : t("components.forms.reflection.add")}
         />
       </View>
     );
@@ -64,17 +67,17 @@ export function ReflectionEditor({
     <View style={styles.editor}>
       <RatingRow
         disabled={disabled || saving}
-        label="Mood"
+        label={t("components.forms.reflection.mood")}
         onChange={(mood) => setDraft((current) => ({ ...current, mood }))}
         value={draft.mood}
       />
       <RatingRow
         disabled={disabled || saving}
-        label="Energy"
+        label={t("components.forms.reflection.energy")}
         onChange={(energy) => setDraft((current) => ({ ...current, energy }))}
         value={draft.energy}
       />
-      {TEXT_FIELDS.map((field) => (
+      {textFields().map((field) => (
         <View key={field.key} style={styles.field}>
           <Text style={styles.label}>{field.label}</Text>
           <TextInput
@@ -93,12 +96,12 @@ export function ReflectionEditor({
           />
         </View>
       ))}
-      <Text style={styles.privacy}>Private on your workspace.</Text>
+      <Text style={styles.privacy}>{t("components.forms.reflection.privacy")}</Text>
       <View style={styles.actions}>
         <PrimaryButton
           disabled={disabled || saving || !hasReflectionContent(draft)}
           onPress={() => void submitSave()}
-          title={saving ? "Saving…" : "Save reflection"}
+          title={saving ? t("components.forms.reflection.saving") : t("components.forms.reflection.save")}
         />
         <SecondaryButton
           disabled={saving}
@@ -106,7 +109,7 @@ export function ReflectionEditor({
             setDraft(toInput(existing));
             setEditing(false);
           }}
-          title="Cancel"
+          title={t("components.forms.reflection.cancel")}
         />
         {existing ? (
           <Pressable
@@ -119,7 +122,7 @@ export function ReflectionEditor({
               (disabled || saving) && styles.disabled,
             ]}
           >
-            <Text style={styles.deleteText}>Delete reflection</Text>
+            <Text style={styles.deleteText}>{t("components.forms.reflection.delete")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -157,6 +160,7 @@ function RatingRow({
   onChange(value?: 1 | 2 | 3 | 4 | 5): void;
   value?: 1 | 2 | 3 | 4 | 5;
 }) {
+  useI18n();
   return (
     <View style={styles.ratingBlock}>
       <Text style={styles.label}>{label}</Text>
@@ -165,7 +169,7 @@ function RatingRow({
           const selected = value === rating;
           return (
             <Pressable
-              accessibilityLabel={`${label} ${rating} out of 5`}
+              accessibilityLabel={t("components.forms.reflection.ratingA11y", { label, rating })}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected, disabled }}
               disabled={disabled}
@@ -190,30 +194,31 @@ function RatingRow({
 }
 
 function ReflectionPreview({ reflection }: { reflection: JournalEntry }) {
+  useI18n();
   const fields = reflectionFields(reflection);
   return (
     <View style={styles.preview}>
-      <Text style={styles.saved}>Saved today</Text>
+      <Text style={styles.saved}>{t("components.forms.reflection.savedToday")}</Text>
       {fields.slice(0, 3).map((field) => (
         <View key={field.label}>
           <Text style={styles.previewLabel}>{field.label}</Text>
           <Text numberOfLines={3} style={styles.previewValue}>{field.value}</Text>
         </View>
       ))}
-      {fields.length > 3 ? <Text style={styles.more}>+ {fields.length - 3} more</Text> : null}
+      {fields.length > 3 ? <Text style={styles.more}>{t("components.forms.reflection.more", { count: fields.length - 3 })}</Text> : null}
     </View>
   );
 }
 
 function reflectionFields(reflection: JournalEntry): { label: string; value: string }[] {
   return [
-    reflection.whatHelped ? { label: "What helped", value: reflection.whatHelped } : undefined,
-    reflection.completed ? { label: "What I did", value: reflection.completed } : undefined,
-    reflection.difficult ? { label: "What felt difficult", value: reflection.difficult } : undefined,
-    reflection.nextStep ? { label: "Small next step", value: reflection.nextStep } : undefined,
-    reflection.freeText ? { label: "Notes", value: reflection.freeText } : undefined,
-    reflection.mood ? { label: "Mood", value: `${reflection.mood}/5` } : undefined,
-    reflection.energy ? { label: "Energy", value: `${reflection.energy}/5` } : undefined,
+    reflection.whatHelped ? { label: t("components.forms.reflection.whatHelpedLabel"), value: reflection.whatHelped } : undefined,
+    reflection.completed ? { label: t("components.forms.reflection.whatDidLabel"), value: reflection.completed } : undefined,
+    reflection.difficult ? { label: t("components.forms.reflection.difficultLabel"), value: reflection.difficult } : undefined,
+    reflection.nextStep ? { label: t("components.forms.reflection.nextStepLabel"), value: reflection.nextStep } : undefined,
+    reflection.freeText ? { label: t("components.forms.reflection.notes"), value: reflection.freeText } : undefined,
+    reflection.mood ? { label: t("components.forms.reflection.mood"), value: t("components.forms.reflection.ratingFraction", { rating: reflection.mood }) } : undefined,
+    reflection.energy ? { label: t("components.forms.reflection.energy"), value: t("components.forms.reflection.ratingFraction", { rating: reflection.energy }) } : undefined,
   ].filter((field): field is { label: string; value: string } => Boolean(field));
 }
 

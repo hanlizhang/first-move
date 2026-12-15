@@ -1,3 +1,5 @@
+import { translate as tr } from "../../i18n/i18n.ts";
+import { useI18n } from "../../i18n/use-i18n.ts";
 import { Tabs, useGlobalSearchParams, usePathname } from "expo-router";
 import { Text } from "react-native";
 
@@ -14,6 +16,7 @@ const icons: Record<string, string> = {
 };
 
 export default function TabsLayout() {
+  useI18n();
   const pathname = usePathname();
   const { visualPreview } = useGlobalSearchParams<{ visualPreview?: string }>();
   const { localWorkspace } = useFirstMoveApp();
@@ -48,14 +51,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="first-moves"
         options={{
-          tabBarAccessibilityLabel: "First Move",
-          title: "First Move",
+          tabBarAccessibilityLabel: tr("routes.navigation.firstMove.1fd58"),
+          title: tr("routes.navigation.firstMove.1fd58"),
         }}
       />
-      <Tabs.Screen name="today" options={{ title: "Today" }} />
-      <Tabs.Screen name="focus" options={{ title: "Focus" }} />
-      <Tabs.Screen name="cat" options={{ title: "Cat" }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
+      <Tabs.Screen name="today" options={{ title: tr("routes.navigation.today.24345") }} />
+      <Tabs.Screen name="focus" options={{ title: tr("routes.navigation.focus.fe7f5") }} />
+      <Tabs.Screen name="cat" options={{ title: tr("routes.navigation.cat.cebe5") }} />
+      <Tabs.Screen name="settings" options={{ title: tr("routes.navigation.settings.c7f73") }} />
     </Tabs>
   );
 }

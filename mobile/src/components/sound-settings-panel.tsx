@@ -1,39 +1,43 @@
+import { systemMessage } from "../i18n/messages.ts";
+import { useI18n } from "../i18n/use-i18n.ts";
+import { translate as t } from "../i18n/i18n.ts";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useSounds } from "../audio/sound-provider.tsx";
 import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens.ts";
 import { Body, Heading, Label } from "./ui.tsx";
 
 export function SoundSettingsPanel() {
+  useI18n();
   const { preferences, loaded, changePreferences, message } = useSounds();
   return (
     <View style={styles.section}>
-      <Label>Sounds</Label>
-      <Heading>A little company</Heading>
-      <Body muted>Optional sounds, saved on this device. Both respect silent mode.</Body>
+      <Label>{t("components.forms.sound.section")}</Label>
+      <Heading>{t("components.forms.sound.title")}</Heading>
+      <Body muted>{t("components.forms.sound.description")}</Body>
       <View style={styles.row}>
         <View style={styles.copy}>
-          <Text style={styles.title}>Celebration meow</Text>
-          <Body muted>One soft meow for full-screen celebrations and milestones.</Body>
+          <Text style={styles.title}>{t("components.forms.sound.meow")}</Text>
+          <Body muted>{t("components.forms.sound.meowDescription")}</Body>
         </View>
-        <Switch accessibilityLabel="Celebration meow" disabled={!loaded} value={preferences.celebrationMeow}
+        <Switch accessibilityLabel={t("components.forms.sound.meow")} disabled={!loaded} value={preferences.celebrationMeow}
           onValueChange={(celebrationMeow) => changePreferences({ celebrationMeow })}
           trackColor={{ false: colors.border, true: colors.primary }} />
       </View>
       <View style={styles.row}>
         <View style={styles.copy}>
-          <Text style={styles.title}>Focus purring</Text>
-          <Body muted>While Focus runs. Pauses when you lock your phone or leave the app.</Body>
+          <Text style={styles.title}>{t("components.forms.sound.purr")}</Text>
+          <Body muted>{t("components.forms.sound.purrDescription")}</Body>
         </View>
-        <Switch accessibilityLabel="Focus purring" disabled={!loaded} value={preferences.focusPurring}
+        <Switch accessibilityLabel={t("components.forms.sound.purr")} disabled={!loaded} value={preferences.focusPurring}
           onValueChange={(focusPurring) => changePreferences({ focusPurring })}
           trackColor={{ false: colors.border, true: colors.primary }} />
       </View>
       {preferences.focusPurring ? (
         <View style={styles.volume}>
-          <Text style={styles.title}>Purring volume</Text>
+          <Text style={styles.title}>{t("components.forms.sound.purrVolume")}</Text>
           <View style={styles.choices}>
-            {[{ label: "Soft", value: 0.15 }, { label: "Gentle", value: 0.25 }, { label: "Full", value: 0.4 }].map((option) => (
-              <Pressable key={option.label} accessibilityRole="radio" accessibilityLabel={`${option.label} purring volume`}
+            {[{ label: t("components.forms.sound.soft"), value: 0.15 }, { label: t("components.forms.sound.gentle"), value: 0.25 }, { label: t("components.forms.sound.full"), value: 0.4 }].map((option) => (
+              <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={t("components.forms.sound.volumeA11y", { volume: option.label })}
                 accessibilityState={{ checked: preferences.purringVolume === option.value }}
                 onPress={() => changePreferences({ purringVolume: option.value })}
                 style={[styles.choice, preferences.purringVolume === option.value && styles.selected]}>
@@ -43,7 +47,7 @@ export function SoundSettingsPanel() {
           </View>
         </View>
       ) : null}
-      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{systemMessage(message, t)}</Text> : null}
     </View>
   );
 }
