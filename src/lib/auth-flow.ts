@@ -40,9 +40,18 @@ export function buildAuthResultUrl(
   requestUrl: string,
   result: "success" | "invalid",
 ): string {
-  const url = new URL("/", requestUrl);
+  const url = new URL("/app", requestUrl);
   url.searchParams.set("auth", result === "success" ? "success" : "error");
   return url.toString();
+}
+
+// Older callbacks returned to the root. Rebuild the URL so no code or
+// redirect destination can be forwarded with the result.
+export function legacyAuthResultUrl(requestUrl: string): string | null {
+  const url = new URL(requestUrl);
+  const auth = url.searchParams.get("auth");
+  if (url.pathname !== "/" || (auth !== "success" && auth !== "error")) return null;
+  return buildAuthResultUrl(requestUrl, auth === "success" ? "success" : "invalid");
 }
 
 export async function requestMagicLink(

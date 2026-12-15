@@ -1,0 +1,175 @@
+/* Palette scoped to the workspace. Keep success, warnings, errors and the
+   pixel scenes in their original colors. */
+.workspace {
+  --color-stone-50: #f6f6f3;
+  --color-stone-100: #eff0eb;
+  --color-stone-200: #dcddd7;
+  --color-stone-300: #c8cac2;
+  --color-stone-500: #62645e;
+  --color-stone-600: #585956;
+  --color-stone-700: #43453f;
+  --color-stone-800: #32332f;
+  --color-stone-900: var(--foreground);
+  --color-stone-950: var(--foreground);
+  --color-violet-50: #eff1f0;
+  --color-violet-100: #e7eae7;
+  --color-violet-200: var(--color-stone-200);
+  --color-violet-300: var(--color-stone-300);
+  --color-violet-500: #425f78;
+  --color-violet-600: var(--foreground);
+  --color-violet-700: var(--foreground);
+  --color-violet-800: var(--color-stone-700);
+  --color-violet-900: var(--foreground);
+  --color-sky-50: var(--color-violet-50);
+  --color-sky-100: var(--color-violet-100);
+  --color-sky-200: var(--color-stone-200);
+  --color-sky-300: var(--color-stone-300);
+  --color-sky-500: var(--color-violet-500);
+  --color-sky-700: var(--foreground);
+  --color-sky-800: var(--color-stone-700);
+  --color-indigo-50: var(--color-violet-50);
+  --color-indigo-100: var(--color-violet-100);
+  --color-indigo-200: var(--color-stone-200);
+  --color-indigo-300: var(--color-stone-300);
+  --color-indigo-500: var(--color-violet-500);
+  --color-indigo-700: var(--foreground);
+  --color-indigo-800: var(--color-stone-700);
+  --color-fuchsia-50: var(--color-stone-50);
+  --color-fuchsia-200: var(--color-stone-200);
+  --color-fuchsia-300: var(--color-stone-300);
+  --color-fuchsia-600: #97502d;
+  --color-fuchsia-700: var(--foreground);
+  --color-fuchsia-800: var(--color-stone-700);
+  --color-fuchsia-900: var(--foreground);
+}
+.workspace section[id="today"] {
+  --color-amber-50: var(--color-stone-50);
+  --color-amber-100: #e9ebe6;
+  --color-amber-200: var(--color-stone-200);
+  --color-amber-700: var(--color-stone-700);
+}
+.workspace :is(h1, h2) {
+  font-family: var(--brand-display);
+  font-weight: 445;
+  font-synthesis: none;
+  letter-spacing: -.035em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+.workspace :is(h3, h4, label, legend, button) { letter-spacing: -.012em; }
+.workspace :global(.uppercase) {
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--color-stone-600);
+}
+.workspace section { box-shadow: none; }
+.workspace button:enabled { cursor: pointer; }
+.workspace :is(button, input, select, textarea, a):focus-visible,
+.workspace label:has(input:global(.sr-only):focus-visible) {
+  outline: 2px solid #425f78;
+  outline-offset: 2px;
+}
+.workspace :is(input, select, textarea) { min-width: 0; }
+.workspace :is(button, label):global(.rounded-xl) { border-radius: 100px; }
+.identity { display: flex; align-items: center; gap: 6px; }
+.wordmark {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: 1.36rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.workspace .wordmark { letter-spacing: -.055em; }
+.points {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-end: 8px;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tab, .account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 100px;
+  padding: 0 .78rem;
+  min-height: 44px;
+}
+.workspace .tab:focus-visible { outline-offset: -3px; }
+.tab[aria-current] { color: white; background: var(--foreground); }
+.account {
+  border: 1px solid #ced0c9;
+  min-height: 40px;
+  font-size: .81rem;
+  text-wrap: balance;
+  font-weight: 500;
+}
+.intro h1 { font-size: clamp(2.15rem, 4.3vw, 3.65rem); }
+.intro p {
+  margin-top: 12px;
+  color: var(--color-stone-600);
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  line-height: 1.5;
+  letter-spacing: -.012em;
+}
+.startGrid {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+  margin-top: 26px;
+}
+.aside { min-width: 0; }
+.aside section { margin-top: 0; border-color: transparent; }
+.aside > p { margin-top: 16px; }
+/* Dock the existing companion by the name when there is no empty margin
+   alongside the forms. Its button and live reactions stay available. */
+@media (max-width: 1399px) {
+  .identity :global(.global-companion) {
+    position: relative;
+    inset: auto;
+    width: 48px;
+  }
+  .identity :global(.global-companion) button { min-height: 44px; }
+  .identity :global(.pixel-kitten-compact) { width: 48px; margin: 0; }
+  .identity :global(.companion-speech) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 10rem;
+    margin: 0;
+  }
+  .identity aside + .wordmark svg { display: none; }
+}
+@media (max-width: 359px) {
+  .identity { gap: 2px; }
+  .identity .wordmark { font-size: 1.02rem; }
+  .points svg { width: 11px; }
+}
+@media (min-width: 960px) {
+  .startGrid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .wordmark { gap: 6px; font-size: 1.13rem; }
+  .wordmark svg { width: 19px; }
+  .points { font-size: .75rem; margin-inline-end: 3px; gap: 3px; }
+  .account { font-size: .75rem; padding-inline: .57rem; }
+  .startGrid { margin-top: 22px; gap: 16px; }
+  .workspace :is(input, textarea, select) { font-size: 1rem; }
+  .workspace h2 { font-size: 1.58rem; }
+  .intro h1 { text-wrap: pretty; }
+}
+@media (hover: hover) {
+  .tab:not([aria-current]):hover, .account:hover { background: #ebede8; }
+  .workspace button:enabled:global(.text-white):hover { background: #40423e; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace button { transition: background-color .18s, color .18s; }
+  .wordmark svg { transition: transform .18s steps(2, end); }
+  .wordmark:is(:hover, :focus-visible) svg { transform: translateY(-2px); }
+}

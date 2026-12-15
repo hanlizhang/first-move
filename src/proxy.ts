@@ -1,8 +1,13 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
+import { legacyAuthResultUrl } from "@/lib/auth-flow";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/") {
+    const destination = legacyAuthResultUrl(request.url);
+    return destination ? NextResponse.redirect(destination) : NextResponse.next();
+  }
   return updateSession(request);
 }
 

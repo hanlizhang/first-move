@@ -1,10 +1,22 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { siteUrl } from "./site-url";
 import "./globals.css";
 
+// Static Latin instance of Fraunces (opsz 32, SOFT 65, WONK 0, wght 445).
+const display = localFont({
+  src: "./_brand/fraunces.woff2",
+  weight: "445",
+  variable: "--brand-display",
+  fallback: ["Georgia", "serif"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "First Move",
   applicationName: "First Move",
-  description: "A gentle morning routine, focus, and virtual companion app.",
+  description: "Start small, focus gently and notice little wins with a pixel cat by your side.",
   appleWebApp: {
     capable: true,
     title: "First Move",
@@ -18,7 +30,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f7f4ee",
+  themeColor: "#fafaf7",
 };
 
 export default function RootLayout({
@@ -27,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${display.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

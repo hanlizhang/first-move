@@ -178,8 +178,8 @@ export default function AuthSettings({
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Optional account</p>
       <h1 id="sync-heading" className="mt-2 text-3xl font-bold tracking-tight">Sync across devices</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">
-        Sign in with a secure email link. Guest Mode stays available. After cloud mode is activated,
-        Supabase is the canonical account copy and this device keeps an immediate local cache.
+        Sign in with an email link to set up sync, or keep using Guest Mode on this device.
+        Signing in won’t automatically upload or merge your guest progress.
       </p>
 
       <AiAccessPanel state={aiAccess} />

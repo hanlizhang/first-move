@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Steps } from "./_brand/steps";
+import styles from "./web.module.css";
 import DayPlanner from "./day-planner";
 import AuthSettings from "./auth-settings";
 
@@ -187,7 +189,7 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
 
   function navigate(view: AppView) {
     setActiveView(view);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   function savePlan(items: PlanningReviewItem[]) {
@@ -209,22 +211,34 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
   const accountLabel = accountSyncLabel(Boolean(initialEmail), getCloudSetupEnabled() ? effectiveCloudStatus : "not-initialized");
 
   return (
-    <div className="min-h-screen bg-[#f7f4ee] text-stone-900">
-      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-[#f7f4ee]/95 px-4 py-3 backdrop-blur sm:px-6">
-        <div className="mx-auto grid max-w-5xl grid-cols-[auto_1fr] items-center gap-2 sm:flex sm:flex-wrap sm:justify-between sm:gap-3">
-          <button type="button" onClick={() => navigate("first-moves")} className="font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-600">
-            First Move
-          </button>
-          <nav aria-label="Main views" className="order-last col-span-2 w-full overflow-x-auto overscroll-x-contain sm:order-none sm:w-auto">
-            <ul className="flex min-w-max gap-1 text-sm font-semibold text-stone-600">
-              {APP_VIEWS.map((view) => <li key={view}><button type="button" aria-current={activeView === view ? "page" : undefined} onClick={() => navigate(view)} className={`min-h-11 rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-orange-600 ${activeView === view ? "bg-white text-stone-950 shadow-sm" : "hover:bg-white"}`}>{APP_VIEW_LABELS[view]}</button></li>)}
+    <div className={`${styles.workspace} min-h-screen bg-background text-foreground`}>
+      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-background px-4 py-2 lg:py-4 sm:px-6">
+        <div className="mx-auto grid max-w-[69rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 lg:flex lg:justify-between">
+          <div className={styles.identity}>
+            {shouldShowCompanion(activeView) && <FloatingCompanion key={companionReaction?.id ?? "idle"} reaction={companionReaction} focusActive={Boolean(openSession)} onOpenStore={() => navigate("cat")} />}
+            <button type="button" onClick={() => navigate("first-moves")} className={styles.wordmark}>
+              <Steps /> First Move
+            </button>
+          </div>
+          <nav aria-label="Main views" className="order-last col-span-2 w-full overflow-x-auto overscroll-x-contain lg:order-none lg:w-auto lg:min-w-0">
+            <ul className="flex min-w-max justify-between gap-1 text-sm font-medium text-stone-600">
+              {APP_VIEWS.map((view) => (
+                <li key={view}>
+                  <button type="button" aria-current={activeView === view ? "page" : undefined}
+                    onClick={() => navigate(view)} className={styles.tab}>
+                    {APP_VIEW_LABELS[view]}
+                  </button>
+                </li>
+              ))}
             </ul>
           </nav>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 justify-self-end sm:flex-nowrap">
-            <div className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-sm font-bold shadow-sm" aria-live="polite">
-              <span aria-hidden="true">✦</span> {formatPoints(state.progress.points)} points
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 justify-self-end">
+            <div className={styles.points} aria-live="polite">
+              <svg viewBox="0 0 14 14" width="14" height="14" fill="#d77b4a" aria-hidden="true">
+                <path d="M6 0h2v4h2v2h4v2h-4v2H8v4H6v-4H4V8H0V6h4V4h2z" />
+              </svg> {formatPoints(state.progress.points)} <span className="max-[359px]:sr-only">points</span>
             </div>
-            <button type="button" onClick={() => navigate("settings")} className="whitespace-nowrap rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:text-sm">
+            <button type="button" onClick={() => navigate("settings")} className={styles.account}>
               {accountLabel}
             </button>
           </div>
@@ -232,25 +246,18 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
       </header>
 
       {openSession && activeView !== "focus" && <button type="button" onClick={() => navigate("focus")} className="global-session-indicator fixed z-30 rounded-full bg-sky-800 px-4 py-2 text-sm font-bold text-white shadow-lg">{openSession.mode === "countdown" ? "Countdown" : "Tracking"} · {openSession.status}</button>}
-      <main id="top" className={`mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8 ${shouldShowCompanion(activeView) ? "pb-36" : "pb-16"}`}>
+      <main id="top" className={`mx-auto w-full max-w-[72rem] px-4 pt-6 sm:px-6 sm:pt-8 ${shouldShowCompanion(activeView) ? "pb-36" : "pb-16"}`}>
         {activeView === "first-moves" && <>
-        <div className="max-w-3xl">
-          <p className="text-sm font-semibold text-orange-700">I&apos;m Stuck</p>
-          <h1 className="mt-2 text-[clamp(2rem,5vw,3rem)] font-bold leading-[1.05] tracking-[-0.04em] text-stone-950">One small move is enough to begin.</h1>
-          <p className="mt-4 text-base leading-7 text-stone-600 sm:text-lg">
-            Name what is happening, choose a direction, and make one move small enough to begin. Everything here works locally without AI.
-          </p>
-          <p className="mt-3 text-sm text-stone-500" aria-live="polite">
-            {cloudRuntime.active ? "Changes save locally first and sync to your cloud account." : "Local changes save automatically."}
-          </p>
+        <div className={styles.intro}>
+          <h1>One small move is enough.</h1>
+          <p>Choose what’s getting in the way, then try one tiny step. You can always make it smaller.</p>
         </div>
 
-        {plannerState === "morning" && <MorningStart state={state} today={today} skipped={morningSkipped} onSkip={skipMorningStart} update={update} />}
         {plannerState === "full" && <><MorningStart state={state} today={today} skipped={morningSkipped} onSkip={skipMorningStart} update={update} /><DayPlanner id="daily-plan" update={update} onConfirmed={savePlan} onOpenTasks={() => navigate("tasks")} /></>}
         {plannerState === "summary" && dailyPlan && <PlanSummary plan={dailyPlan} pendingIntent={pendingIntent} actionLabel="Review or edit plan" onAction={reviewPlan} />}
         {plannerState === "review" && dailyPlan && <DayPlanner id="daily-plan" update={update} initialItems={dailyPlan.items} onConfirmed={savePlan} onClose={() => setReviewingPlan(false)} onOpenTasks={() => navigate("tasks")} />}
 
-        <div className="mt-8 grid items-start gap-5 xl:grid-cols-[1.05fr_0.95fr]">
+        <div className={styles.startGrid}>
           <FirstMovePicker
             tasks={state.tasks.filter((task) => isTaskActive(task))}
             habits={state.habits}
@@ -259,13 +266,12 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
             onGoFocus={() => navigate("focus")}
             onSaveAsTask={(title, direction) => update((current) => addTask(current, { title, direction }))}
           />
-          <section className="rounded-2xl border border-orange-200 bg-orange-50 p-4 sm:p-6" aria-labelledby="foundation-heading">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">This task only</p>
-            <h2 id="foundation-heading" className="mt-3 text-2xl font-bold tracking-tight">A calm local starting point</h2>
-            <p className="mt-3 text-sm leading-6 text-orange-950/70">
-              Choose a small move, track the time you spend, and keep the outcome neutral. Guest progress stays local; cloud-mode progress uses this device as an immediate cache.
+          <aside className={styles.aside}>
+            {plannerState === "morning" && <MorningStart state={state} today={today} skipped={morningSkipped} onSkip={skipMorningStart} update={update} />}
+            <p className="text-sm leading-6 text-stone-500" aria-live="polite">
+              {cloudRuntime.active ? "Changes save locally first and sync to your cloud account." : "Local changes save automatically."}
             </p>
-          </section>
+          </aside>
         </div>
         </>}
 
@@ -302,7 +308,6 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
           onActivateCloud={cloudRuntime.activate}
         />}
       </main>
-      {shouldShowCompanion(activeView) && <FloatingCompanion key={companionReaction?.id ?? "idle"} reaction={companionReaction} focusActive={Boolean(openSession)} onOpenStore={() => navigate("cat")} />}
     </div>
   );
 }
@@ -383,7 +388,7 @@ function MorningStart({ state, today, skipped, onSkip, update }: { state: AppSta
   if (completed) return <section className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4" aria-labelledby="morning-heading"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Morning Start complete</p><h2 id="morning-heading" className="mt-1 text-lg font-bold">The kitten enjoyed breakfast.</h2></div>{process.env.NODE_ENV === "development" && <details className="mt-3 border-t border-emerald-200 pt-2 text-xs text-stone-500"><summary className="cursor-pointer">Development tools</summary><button type="button" className="mt-2 underline underline-offset-2" onClick={resetToday}>Reset today&apos;s Morning Check</button></details>}</section>;
   if (skipped) return <section className="mt-8 rounded-2xl border border-stone-200 bg-stone-50 px-5 py-4" aria-labelledby="morning-heading"><p className="text-xs font-bold uppercase tracking-[0.18em] text-stone-600">Morning Start</p><h2 id="morning-heading" className="mt-1 text-lg font-bold">Skipped for today</h2><p className="mt-2 text-sm text-stone-600">No morning reward or verified check was recorded. You can continue with Plan my day.</p></section>;
 
-  return <section className="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-sm sm:p-6" aria-labelledby="morning-heading"><p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">Morning Start · Fixed daily mission</p><h2 id="morning-heading" className="mt-2 text-2xl font-bold">Take a current photo with your toothbrush</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-stone-600">The photo is resized to a maximum of 768 px in this browser and is never saved to local storage. This is a routine check, not dental analysis.</p>
+  return <section className="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-sm sm:p-6" aria-labelledby="morning-heading"><p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-700">Morning Start · Optional</p><h2 id="morning-heading" className="mt-2 text-2xl font-bold">Take a photo with your toothbrush</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-stone-600">Use a current photo. Your browser resizes it to 768 px or less and never saves it to local storage. This is a routine check, not dental analysis.</p>
     {phase === "idle" && <div className="mt-5 flex flex-wrap gap-2"><button type="button" className="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white" onClick={startCamera}>Open camera</button><UploadButton onFile={chooseFile} /><button type="button" className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-600" onClick={skip}>Skip without reward</button></div>}
     {phase === "permission" && <p className="mt-5 rounded-xl bg-white p-4 text-sm" role="status">Waiting for camera permission. Your browser may ask you to allow camera access.</p>}
     {phase === "camera" && <div className="mt-5"><video ref={videoRef} autoPlay playsInline muted className="max-h-96 w-full rounded-2xl bg-stone-900 object-contain" aria-label="Live camera preview" /><div className="mt-3 flex gap-2"><button type="button" className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white" onClick={capture}>Take photo</button><SecondaryButton onClick={retry}>Cancel</SecondaryButton></div></div>}
@@ -392,7 +397,7 @@ function MorningStart({ state, today, skipped, onSkip, update }: { state: AppSta
     {(phase === "failure" || phase === "unsupported") && <div className="mt-5 rounded-xl border border-sky-200 bg-white p-4" role="alert"><p className="text-sm">{message || (phase === "unsupported" ? "Camera capture is not supported in this browser. Choose an image from this device instead." : "The check did not pass.")}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="rounded-xl border border-sky-300 px-3 py-2 text-sm font-semibold" onClick={retry}>Retry</button><UploadButton onFile={chooseFile} /><button type="button" className="rounded-xl px-3 py-2 text-sm font-semibold text-stone-600" onClick={skip}>Skip without reward</button></div></div>}
     {message && phase === "idle" && <p className="mt-3 text-sm text-stone-600" role="status">{message}</p>}
     {process.env.NODE_ENV === "development" && <label htmlFor="morning-mock-result" className="mt-5 block border-t border-sky-200 pt-4 text-xs font-semibold text-stone-600">Development mock result <select id="morning-mock-result" name="morning-mock-result" className="ml-2 rounded-lg border border-sky-200 bg-white px-2 py-1" value={mockOutcome} onChange={(event) => setMockOutcome(event.target.value as "pass" | "fail")}><option value="pass">Simulate pass</option><option value="fail">Simulate fail</option></select></label>}
-    <p className="mt-3 text-xs text-stone-500">{attempts} of {MAX_MORNING_ATTEMPTS} verification attempts used today. Mock mode is the safe server default unless live vision is explicitly configured.</p>
+    <p className="mt-3 text-xs text-stone-500">{attempts} of {MAX_MORNING_ATTEMPTS} verification attempts used today. Verification uses a mock check unless live vision is enabled.</p>
   </section>;
 }
 
@@ -447,7 +452,7 @@ function FirstMovePicker({
     setTemplateId(easier.id);
     setMoveText(easier.text);
     setDuration(nextShorterDuration(duration));
-    setNotice("Made smaller using the local template library.");
+    setNotice("A little smaller. See how this feels.");
   }
 
   function startMove() {
@@ -489,9 +494,9 @@ function FirstMovePicker({
   }
 
   return (
-    <section id="moves" className="scroll-mt-24 rounded-[1.75rem] border-2 border-violet-300 bg-violet-50 p-6 shadow-sm sm:p-7" aria-labelledby="moves-heading">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">I&apos;m Stuck · No AI required</p>
-      <h2 id="moves-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Choose one First Move</h2>
+    <section id="moves" className="scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-4 sm:p-7" aria-labelledby="moves-heading">
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">First Moves</p>
+      <h2 id="moves-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Where could you start?</h2>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <SelectField label="Right now, I am…" value={stuckState} options={STUCK_STATES} onChange={(value) => choose(value as StuckState, direction)} />
         <SelectField label="Direction" value={direction} options={DIRECTIONS} onChange={(value) => choose(stuckState, value as Direction)} />
@@ -504,7 +509,7 @@ function FirstMovePicker({
         </select>
       </label>
       <label className="mt-5 block text-sm font-semibold" htmlFor="first-move-text">Your small move</label>
-      <textarea id="first-move-text" name="first-move-text" className="mt-2 min-h-24 w-full rounded-2xl border border-violet-200 bg-white p-3 text-sm leading-6 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200" value={moveText} maxLength={160} onChange={(event) => { setMoveText(event.target.value); setTemplateId(undefined); }} />
+      <textarea id="first-move-text" name="first-move-text" className="mt-2 min-h-20 w-full rounded-2xl border border-violet-200 bg-white p-3 text-sm leading-6 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200" value={moveText} maxLength={160} onChange={(event) => { setMoveText(event.target.value); setTemplateId(undefined); }} />
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold">Intended duration</legend>
         <div className="mt-2 grid grid-cols-4 gap-2">
@@ -651,14 +656,14 @@ function FocusPanel({ state, update }: { state: AppState; update: (recipe: (stat
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">Pending First Move</p>
               <h3 id="pending-first-move-heading" className="mt-2 text-xl font-bold">{pendingIntent.moveText}</h3>
               <p className="mt-1 text-sm text-stone-600">{pendingIntent.direction} · {pendingIntent.intendedDurationMinutes} min{linkedItemLabel(pendingIntent, state.tasks, state.habits) ? ` · ${linkedItemLabel(pendingIntent, state.tasks, state.habits)}` : ""}</p>
-              <p className="mt-3 text-sm leading-6 text-stone-600">Start the assisted countdown with its existing ActivityIntent relationship.</p>
+              <p className="mt-3 text-sm leading-6 text-stone-600">Start the timer for the small move you chose.</p>
               <button type="button" className="mt-4 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700" onClick={beginPendingIntent}>Start this First Move</button>
             </div>
           )}
           <div className="mt-5 grid gap-4 xl:grid-cols-2">
           <div className="rounded-2xl border border-sky-200 bg-white p-5">
             <h3 className="text-xl font-bold">Quick Countdown</h3>
-            <p className="mt-2 text-sm leading-6 text-stone-600">Use Focus on its own without creating or consuming an ActivityIntent.</p>
+            <p className="mt-2 text-sm leading-6 text-stone-600">Start a timer on its own. Any First Move you’ve set aside will still be waiting.</p>
             <label htmlFor="countdown-link" className="mt-4 block text-sm font-semibold">Link <span className="font-normal text-stone-500">(optional)</span>
               <select id="countdown-link" name="countdown-link" className="mt-2 block w-full rounded-xl border border-sky-200 px-3 py-2.5 font-normal outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100" value={findFocusLinkOption(focusLinkOptions, countdownLink)?.key ?? ""} onChange={(event) => chooseCountdownLink(event.target.value)}>
                 <option value="">No linked item</option>
@@ -1466,7 +1471,7 @@ function CatRoom({ state, today, update }: { state: AppState; today: string; upd
     <section id="cat" className="rounded-2xl border border-fuchsia-200 bg-fuchsia-50 p-4 shadow-sm sm:p-6" aria-labelledby="cat-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-fuchsia-700">Cat Store</p><h2 id="cat-heading" className="mt-2 text-3xl font-bold tracking-tight">A little companion for the journey</h2></div>
-        <div className="rounded-full bg-white px-4 py-2 text-sm font-bold">✦ {formatPoints(state.progress.points)} points</div>
+        <div className="rounded-full bg-white px-4 py-2 text-sm font-bold">✦ {formatPoints(state.progress.points)} <span className="max-[359px]:sr-only">points</span></div>
       </div>
       {qaPreviewAvailable && (
         <CatQaPreviewPanel

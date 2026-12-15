@@ -5,6 +5,7 @@ import {
   buildAuthCallbackUrl,
   buildAuthResultUrl,
   exchangeCallbackCode,
+  legacyAuthResultUrl,
   requestMagicLink,
   restoredEmail,
   runMagicLinkSubmission,
@@ -21,6 +22,13 @@ test("constructs the exact local and production callback URLs", () => {
   assert.equal(
     buildAuthCallbackUrl("https://first-move-rose.vercel.app"),
     "https://first-move-rose.vercel.app/auth/callback",
+  );
+});
+
+test("opening the Web App does not move the Supabase callback into /app", () => {
+  assert.equal(
+    buildAuthCallbackUrl("https://firstmovestartsmall.com/app?auth=error#top"),
+    "https://firstmovestartsmall.com/auth/callback",
   );
 });
 
@@ -74,12 +82,23 @@ test("callback exchanges a valid code and rejects missing or failed codes", asyn
   );
   assert.equal(
     buildAuthResultUrl("http://localhost:3000/auth/callback?code=secret", "success"),
-    "http://localhost:3000/?auth=success",
+    "http://localhost:3000/app?auth=success",
   );
   assert.equal(
     buildAuthResultUrl("https://first-move-rose.vercel.app/auth/callback", "invalid"),
-    "https://first-move-rose.vercel.app/?auth=error",
+    "https://first-move-rose.vercel.app/app?auth=error",
   );
+});
+
+test("old sign-in result links reopen the Web App without passing through other parameters", () => {
+  const origin = "https://firstmovestartsmall.com";
+  for (const result of ["success", "error"]) {
+    const oldUrl = `${origin}/?auth=${result}&code=discard&next=https://example.com/#discard`;
+    assert.equal(legacyAuthResultUrl(oldUrl), `${origin}/app?auth=${result}`);
+  }
+  for (const path of ["/", "/?auth=other", "/app?auth=success", "/auth/callback?auth=error"]) {
+    assert.equal(legacyAuthResultUrl(origin + path), null);
+  }
 });
 
 test("restores an authenticated email and preserves guest mode without a user", async () => {

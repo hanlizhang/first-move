@@ -42,19 +42,19 @@ First Move does not guarantee that use of the service will improve productivity,
 
 Points, rewards, cat items, and similar virtual elements inside First Move have no cash value and cannot be redeemed or transferred for money.
 
-## 4. One-time App Store purchase
+## 4. App Store downloads and previous purchases
 
-First Move iOS 1.0 is a **one-time paid App Store download**, with a U.S. price of **US$2.99 upfront**. Apple displays the applicable local price, currency, and transaction details before purchase.
+First Move for iOS is currently **free to download** from the App Store. If you previously paid for the app, the price and currency shown by Apple at the time of purchase apply to that transaction.
 
-After purchase and installation, all included app functionality is available without another payment. The app has no In-App Purchases, subscriptions, paid upgrade tier, or recurring billing. An optional First Move account is used for cloud features, not to unlock a purchase.
+After installation, all included app functionality is available without an additional payment. The app has no In-App Purchases, subscriptions, paid upgrade tier, or recurring billing. An optional First Move account is used for cloud features, not to unlock a purchase.
 
-Apple handles the App Store transaction. For payment or refund requests, use Apple's support and refund processes. Applicable Apple terms and mandatory consumer rights continue to apply.
+Apple handles App Store transactions, including previous purchases. For payment or refund requests, use Apple's support and refund processes. Applicable Apple terms and mandatory consumer rights continue to apply.
 
 ## 5. Scope and appropriate use
 
 The iOS 1.0 app has no user-facing AI or photo-verification features. Its planning tools are manual.
 
-The separate Web app may offer optional automated planning and toothbrush verification. When live processing is available, these requests use OpenAI. Only submit content you have the right to use and are willing to send for that purpose. Review generated suggestions before acting on them; they may be inaccurate or unsuitable. A toothbrush check does not establish whether or how well you brushed your teeth. These Web functions are not benefits of the iOS app purchase.
+The separate Web app may offer optional automated planning and toothbrush verification. When live processing is available, these requests use OpenAI. Only submit content you have the right to use and are willing to send for that purpose. Review generated suggestions before acting on them; they may be inaccurate or unsuitable. A toothbrush check does not establish whether or how well you brushed your teeth. These Web functions are separate from the iOS app.
 
 First Move is not a medical, psychological, dental, therapeutic, crisis, or emergency service. Its content is not a diagnosis or professional advice. Seek a qualified professional or local emergency service when needed.
 
@@ -116,7 +116,7 @@ First Move does not guarantee that every network-dependent feature will be conti
 
 Cloud synchronization can be delayed while a device is offline or while a service request is pending.
 
-First Move may fix, change, add, or discontinue features where reasonably necessary to operate and improve the service, subject to applicable law and your rights in the paid app.
+First Move may fix, change, add, or discontinue features where reasonably necessary to operate and improve the service, subject to applicable law and your rights arising from any previous purchase.
 
 First Move will not treat a planned or unshipped feature as though it were already available.
 

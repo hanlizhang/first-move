@@ -6,9 +6,9 @@ Contact **support@firstmovestartsmall.com** for app help, privacy requests, data
 
 **Operator:** Hanli Zhang, individual operator based in Switzerland
 
-## Purchase and download
+## Downloads and previous purchases
 
-First Move iOS 1.0 is a one-time paid App Store download, priced at **US$2.99 upfront** in the United States. Apple shows local prices in other storefronts. All included functionality is available after purchase and installation without another payment. There are no In-App Purchases, subscriptions, or paid upgrades in the app.
+First Move is currently **free to download** on the App Store. If you previously paid for the app, you can keep using its included features without an additional payment. There are no In-App Purchases, subscriptions, or paid upgrades in the app.
 
 Apple handles App Store payments, downloads, and refund requests. For a billing or refund issue, use Apple's support and refund processes. For a problem using First Move after installation, contact us at the email above.
 
