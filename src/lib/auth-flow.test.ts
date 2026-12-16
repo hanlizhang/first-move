@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  authNotice,
+  verifyEmailCode,
   buildAuthCallbackUrl,
   buildAuthResultUrl,
   exchangeCallbackCode,
@@ -58,7 +60,7 @@ test("callback exchanges a valid code and rejects missing or failed codes", asyn
     await exchangeCallbackCode("valid-code", {
       async exchangeCodeForSession(code) {
         exchanged = code;
-        return { error: null };
+        return { data: { session: {} }, error: null };
       },
     }),
     "success",
@@ -75,7 +77,7 @@ test("callback exchanges a valid code and rejects missing or failed codes", asyn
   assert.equal(
     await exchangeCallbackCode("bad-code", {
       async exchangeCodeForSession() {
-        return { error: { message: "invalid" } };
+        return { data: { session: null }, error: { message: "invalid" } };
       },
     }),
     "invalid",
@@ -151,4 +153,59 @@ test("submit failure returns from loading state without an unhandled rejection",
   assert.match(result.message, /Guest Mode still works/);
   assert.deepEqual(loadingStates, [true, false]);
   assert.equal(authenticationRequests, 0);
+});
+
+test("only a verified SSR user can make a success notice", () => {
+  assert.equal(authNotice("success", null), "session");
+  assert.equal(authNotice("success", "user@example.invalid"), "success");
+  assert.equal(authNotice("error", null), "invalid");
+  assert.equal(authNotice(["success", "other"], null), null);
+  assert.equal(authNotice("arbitrary", null), null);
+});
+
+test("Site URL fallback routes only a single code and strips provider errors", () => {
+  const origin = "https://firstmovestartsmall.com";
+  for (const path of ["/", "/app"]) {
+    assert.equal(legacyAuthResultUrl(origin + path + "?code=example&next=//other.test"),
+      origin + "/auth/callback?code=example");
+    for (const query of ["?code=one&code=two", "?error=denied", "?code=x&error_code=expired", "?token_hash=example"]) {
+      assert.equal(legacyAuthResultUrl(origin + path + query), origin + "/app?auth=error");
+    }
+  }
+  assert.equal(legacyAuthResultUrl(origin + "/privacy?code=example"), null);
+});
+
+test("callback distinguishes missing verifier, transient failure and empty session", async () => {
+  for (const [error, expected] of [
+    [{ code: "pkce_code_verifier_not_found", message: "internal" }, "browser"],
+    [{ status: 503, message: "internal" }, "unavailable"],
+    [null, "invalid"],
+  ] as const) {
+    assert.equal(await exchangeCallbackCode("example", {
+      async exchangeCodeForSession() { return { data: { session: null }, error }; },
+    }), expected);
+  }
+  assert.equal(await exchangeCallbackCode("example", {
+    async exchangeCodeForSession() { throw new Error("network"); },
+  }), "unavailable");
+});
+
+test("email verification uses the original address, preserves leading zeros and requires a session", async () => {
+  const email = "user@example.invalid";
+  let calls = 0;
+  const auth = {
+    async verifyOtp(input: { email: string; token: string; type: "email" }) {
+      calls++;
+      assert.deepEqual(input, { email, token: "00123456", type: "email" });
+      return { data: { session: {} }, error: null };
+    },
+  };
+  assert.equal((await verifyEmailCode(auth, email, "abc")).ok, false);
+  assert.equal((await verifyEmailCode(auth, email, " 00123456 ")).ok, true);
+  assert.equal(calls, 1);
+  const result = await verifyEmailCode({
+    async verifyOtp() { return { data: { session: null }, error: { message: "private detail" } }; },
+  }, email, "00123456");
+  assert.equal(result.ok, false);
+  assert.doesNotMatch(result.message, /private detail|00123456/);
 });

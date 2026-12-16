@@ -7,6 +7,8 @@ import { Steps } from "./_brand/steps";
 import styles from "./web.module.css";
 import DayPlanner from "./day-planner";
 import AuthSettings from "./auth-settings";
+import { SignInReturn, usePendingSignIn } from "./sign-in-return";
+import type { AuthNotice } from "@/lib/auth-flow";
 
 import {
   addHabit,
@@ -124,7 +126,8 @@ const weekdayLabels: Record<Weekday, string> = {
 
 const COUNTDOWN_DURATIONS = [2, 5, 10, 25, 50] as const;
 
-export default function FirstMoveApp({ initialEmail }: { initialEmail: string | null }) {
+export default function FirstMoveApp({ initialEmail, notice }: { initialEmail: string | null; notice: AuthNotice | null }) {
+  const { requestedEmail, setRequestedEmail } = usePendingSignIn(initialEmail);
   const state = useAppState();
   const today = localDateKey();
   const pendingIntent = getPendingIntent(state);
@@ -249,6 +252,7 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
       </header>
 
       <main ref={contentRef} id="top" className="mx-auto w-full max-w-[72rem] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
+        <SignInReturn key={notice} notice={notice} openSettings={() => navigate("settings")} />
         {activeView === "first-moves" && <>
         <div className={styles.intro}>
           <h1>One small move is enough.</h1>
@@ -300,6 +304,9 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
 
         {activeView === "cat" && <CatRoom state={state} today={today} update={update} />}
         {activeView === "settings" && <AuthSettings
+          key={initialEmail ?? "guest"}
+          requestedEmail={requestedEmail}
+          onRequestChange={setRequestedEmail}
           initialEmail={initialEmail}
           onCloudStatusChange={setCloudSetupStatus}
           cloudModeActive={cloudRuntime.active}

@@ -16,8 +16,17 @@ export interface GetUserAuth {
   }>;
 }
 
+interface SessionResult {
+  data: { session: unknown };
+  error: { message: string; code?: string; status?: number } | null;
+}
+
+export interface EmailCodeAuth {
+  verifyOtp(input: { email: string; token: string; type: "email" }): Promise<SessionResult>;
+}
+
 export interface CodeExchangeAuth {
-  exchangeCodeForSession(code: string): Promise<{ error: { message: string } | null }>;
+  exchangeCodeForSession(code: string): Promise<SessionResult>;
 }
 
 export interface AuthActionResult {
@@ -36,22 +45,47 @@ export function buildAuthCallbackUrl(origin: string): string {
   return url.toString().replace(/\/$/, "");
 }
 
+export type CallbackResult = "success" | "invalid" | "browser" | "unavailable";
+export type AuthNotice = CallbackResult | "session";
+
+export function authNotice(value: unknown, email: string | null): AuthNotice | null {
+  if (value === "success") return email ? "success" : "session";
+  if (value === "browser" || value === "unavailable") return value;
+  return value === "error" ? "invalid" : null;
+}
+
 export function buildAuthResultUrl(
   requestUrl: string,
-  result: "success" | "invalid",
+  result: CallbackResult,
 ): string {
   const url = new URL("/app", requestUrl);
-  url.searchParams.set("auth", result === "success" ? "success" : "error");
+  url.searchParams.set("auth", result === "invalid" ? "error" : result);
   return url.toString();
 }
 
-// Older callbacks returned to the root. Rebuild the URL so no code or
-// redirect destination can be forwarded with the result.
+export function hasProviderError(params: URLSearchParams): boolean {
+  return params.has("error") || params.has("error_code") || params.has("error_description");
+}
+
+// The Site URL can receive a PKCE response if an email redirect falls back.
+// Only forward a single code to our own handler. Never trust a destination.
 export function legacyAuthResultUrl(requestUrl: string): string | null {
   const url = new URL(requestUrl);
-  const auth = url.searchParams.get("auth");
-  if (url.pathname !== "/" || (auth !== "success" && auth !== "error")) return null;
-  return buildAuthResultUrl(requestUrl, auth === "success" ? "success" : "invalid");
+  if (url.pathname !== "/" && url.pathname !== "/app") return null;
+  const params = url.searchParams;
+  if (hasProviderError(params) || params.has("token_hash")) {
+    return buildAuthResultUrl(requestUrl, "invalid");
+  }
+  const auth = params.get("auth");
+  if (url.pathname === "/" && (auth === "success" || auth === "error")) {
+    return buildAuthResultUrl(requestUrl, auth === "success" ? "success" : "invalid");
+  }
+  if (!params.has("code")) return null;
+  const codes = params.getAll("code");
+  if (codes.length !== 1 || !codes[0]) return buildAuthResultUrl(requestUrl, "invalid");
+  const callback = new URL(buildAuthCallbackUrl(requestUrl));
+  callback.searchParams.set("code", codes[0]);
+  return callback.toString();
 }
 
 export async function requestMagicLink(
@@ -69,8 +103,8 @@ export async function requestMagicLink(
     options: { emailRedirectTo: buildAuthCallbackUrl(origin) },
   });
   return error
-    ? { ok: false, message: "We could not send the link. Please try again." }
-    : { ok: true, message: "Check your email for your secure sign-in link." };
+    ? { ok: false, message: "We could not send the email. Wait a minute and try again." }
+    : { ok: true, message: "Check your latest email. Open the link in this browser on this device, or enter the code here if you received one." };
 }
 
 export async function runMagicLinkSubmission(
@@ -105,8 +139,37 @@ export async function restoredEmail(auth: GetUserAuth): Promise<string | null> {
 export async function exchangeCallbackCode(
   code: string | null,
   auth: CodeExchangeAuth,
-): Promise<"success" | "invalid"> {
+): Promise<CallbackResult> {
   if (!code) return "invalid";
-  const { error } = await auth.exchangeCodeForSession(code);
-  return error ? "invalid" : "success";
+  try {
+    const { data, error } = await auth.exchangeCodeForSession(code);
+    if (error?.code === "pkce_code_verifier_not_found") return "browser";
+    if (error && (error.status === 0 || (error.status ?? 0) >= 500)) return "unavailable";
+    return !error && data.session ? "success" : "invalid";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export async function verifyEmailCode(
+  auth: EmailCodeAuth,
+  email: string,
+  input: string,
+): Promise<AuthActionResult> {
+  const token = input.trim();
+  if (!email || !/^[0-9]{6,10}$/.test(token)) {
+    return { ok: false, message: "Enter the digits from your latest email." };
+  }
+  try {
+    const { data, error } = await auth.verifyOtp({ email, token, type: "email" });
+    if (error?.status === 429) return { ok: false, message: "Too many attempts. Please wait before trying again." };
+    if (error && (error.status === 0 || (error.status ?? 0) >= 500)) {
+      return { ok: false, message: AUTH_UNAVAILABLE_MESSAGE };
+    }
+    return !error && data.session
+      ? { ok: true, message: "Checking sign-in…" }
+      : { ok: false, message: "This code is invalid or expired. Check your latest email or request another." };
+  } catch {
+    return { ok: false, message: AUTH_UNAVAILABLE_MESSAGE };
+  }
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import FirstMoveApp from "../first-move-app";
-import { restoredEmail } from "@/lib/auth-flow";
+import { authNotice, restoredEmail } from "@/lib/auth-flow";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -8,8 +8,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function WebApp() {
+export default async function WebApp({ searchParams }: {
+  searchParams: Promise<{ auth?: string | string[] }>;
+}) {
   const supabase = await createClient();
-  const initialEmail = await restoredEmail(supabase.auth);
-  return <FirstMoveApp initialEmail={initialEmail} />;
+  const { auth } = await searchParams;
+  const initialEmail = await restoredEmail(supabase.auth).catch(() => null);
+  return <FirstMoveApp initialEmail={initialEmail} notice={authNotice(auth, initialEmail)} />;
 }
