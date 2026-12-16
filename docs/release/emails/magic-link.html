@@ -1,0 +1,11 @@
+{{ if eq .RedirectTo "https://firstmovestartsmall.com/auth/callback" }}
+<h2>Your First Move sign-in code</h2>
+<p>Enter this code in First Move to sign in.</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:4px;">{{ .Token }}</p>
+<p>If you didn't request this email, you can ignore it.</p>
+{{ else }}
+<h2>Your sign-in link</h2>
+
+<p>Follow the link below to sign in. This link expires shortly and can only be used once.</p>
+<p><a href="{{ .ConfirmationURL }}">Sign in</a></p>
+{{ end }}

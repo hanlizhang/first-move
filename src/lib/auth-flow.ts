@@ -1,4 +1,4 @@
-export interface MagicLinkAuth {
+export interface SignInEmailAuth {
   signInWithOtp(input: {
     email: string;
     options: { emailRedirectTo: string };
@@ -88,8 +88,8 @@ export function legacyAuthResultUrl(requestUrl: string): string | null {
   return callback.toString();
 }
 
-export async function requestMagicLink(
-  auth: MagicLinkAuth,
+export async function requestSignInEmail(
+  auth: SignInEmailAuth,
   email: string,
   origin: string,
 ): Promise<AuthActionResult> {
@@ -104,10 +104,10 @@ export async function requestMagicLink(
   });
   return error
     ? { ok: false, message: "We could not send the email. Wait a minute and try again." }
-    : { ok: true, message: "Check your latest email. Open the link in this browser on this device, or enter the code here if you received one." };
+    : { ok: true, message: "Enter the code from your latest email." };
 }
 
-export async function runMagicLinkSubmission(
+export async function runEmailSubmission(
   submit: () => Promise<AuthActionResult>,
   setLoading: (loading: boolean) => void,
 ): Promise<AuthActionResult> {
