@@ -127,24 +127,68 @@
 .aside { min-width: 0; }
 .aside section { margin-top: 0; border-color: transparent; }
 .aside > p { margin-top: 16px; }
-/* Dock the existing companion by the name when there is no empty margin
-   alongside the forms. Its button and live reactions stay available. */
-@media (max-width: 1399px) {
-  .identity :global(.global-companion) {
-    position: relative;
-    inset: auto;
-    width: 48px;
+/* Leave the main controls in their own column on wide screens. */
+.withCompanion {
+  --gutter: max(9rem, (100vw - 69rem) / 2);
+  min-height: 100dvh;
+}
+.withCompanion > main { max-width: min(72rem, 100% - 15rem); }
+.withCompanion > header > div { max-width: min(69rem, 100% - 15rem); }
+.companionRow {
+  display: flex;
+  align-items: flex-end;
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  z-index: 10;
+  gap: 8px;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.timerShort { display: none; }
+.withCompanion .companionRow > button {
+  max-width: calc(var(--gutter) - 24px);
+  padding-inline: 12px;
+  text-wrap: balance;
+}
+
+/* When there is no side gutter, reserve actual space below the scrolling
+   workspace. The companion and the return-to-focus button never float over it. */
+@media (max-width: 1199px) {
+  .withCompanion {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
   }
-  .identity :global(.global-companion) button { min-height: 44px; }
-  .identity :global(.pixel-kitten-compact) { width: 48px; margin: 0; }
-  .identity :global(.companion-speech) {
+  .withCompanion > header { flex: none; }
+  .withCompanion > header > div { max-width: 69rem; }
+  .withCompanion > main {
+    flex: 1;
+    min-height: 0;
+    max-width: 72rem;
+    overflow-y: auto;
+    scroll-padding-block: 16px;
+    padding-bottom: 24px;
+  }
+  .withCompanion .companionRow {
+    position: static;
+    flex: none;
+    align-items: center;
+    padding-block: 4px max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-stone-200);
+  }
+  .withCompanion .companionRow > button { max-width: none; }
+}
+@media (max-width: 560px) {
+  .companionRow:has(:global(.companion-speech)) .timerLabel {
     position: absolute;
-    top: 100%;
-    left: 0;
-    width: 10rem;
-    margin: 0;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
-  .identity aside + .wordmark svg { display: none; }
+  .companionRow:has(:global(.companion-speech)) .timerShort { display: inline; }
 }
 @media (max-width: 359px) {
   .identity { gap: 2px; }

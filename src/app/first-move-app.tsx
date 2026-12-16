@@ -131,6 +131,8 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
   const openSession = getOpenSession(state);
   const morningComplete = state.morningChecks.some((check) => check.dateKey === today);
   const [activeView, setActiveView] = useState<AppView>("first-moves");
+  const contentRef = useRef<HTMLElement>(null);
+  const showCompanion = shouldShowCompanion(activeView);
   const [dailyPlan, setDailyPlan] = useState<DailyPlanRecord>();
   const [reviewingPlan, setReviewingPlan] = useState(false);
   const [morningSkippedDate, setMorningSkippedDate] = useState<string>();
@@ -189,6 +191,8 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
 
   function navigate(view: AppView) {
     setActiveView(view);
+    // On narrow screens the content scrolls between the header and the kitten.
+    if (contentRef.current) contentRef.current.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
@@ -211,11 +215,10 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
   const accountLabel = accountSyncLabel(Boolean(initialEmail), getCloudSetupEnabled() ? effectiveCloudStatus : "not-initialized");
 
   return (
-    <div className={`${styles.workspace} min-h-screen bg-background text-foreground`}>
+    <div className={`${styles.workspace} ${showCompanion ? styles.withCompanion : "min-h-screen"} bg-background text-foreground`}>
       <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-background px-4 py-2 lg:py-4 sm:px-6">
         <div className="mx-auto grid max-w-[69rem] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 lg:flex lg:justify-between">
           <div className={styles.identity}>
-            {shouldShowCompanion(activeView) && <FloatingCompanion key={companionReaction?.id ?? "idle"} reaction={companionReaction} focusActive={Boolean(openSession)} onOpenStore={() => navigate("cat")} />}
             <button type="button" onClick={() => navigate("first-moves")} className={styles.wordmark}>
               <Steps /> First Move
             </button>
@@ -245,8 +248,7 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
         </div>
       </header>
 
-      {openSession && activeView !== "focus" && <button type="button" onClick={() => navigate("focus")} className="global-session-indicator fixed z-30 rounded-full bg-sky-800 px-4 py-2 text-sm font-bold text-white shadow-lg">{openSession.mode === "countdown" ? "Countdown" : "Tracking"} · {openSession.status}</button>}
-      <main id="top" className={`mx-auto w-full max-w-[72rem] px-4 pt-6 sm:px-6 sm:pt-8 ${shouldShowCompanion(activeView) ? "pb-36" : "pb-16"}`}>
+      <main ref={contentRef} id="top" className="mx-auto w-full max-w-[72rem] px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
         {activeView === "first-moves" && <>
         <div className={styles.intro}>
           <h1>One small move is enough.</h1>
@@ -308,6 +310,21 @@ export default function FirstMoveApp({ initialEmail }: { initialEmail: string | 
           onActivateCloud={cloudRuntime.activate}
         />}
       </main>
+      <div className={styles.companionRow}>
+        {openSession && activeView !== "focus" && (
+          <button type="button" onClick={() => navigate("focus")} className="global-session-indicator pointer-events-auto min-h-11 rounded-full bg-sky-800 px-4 py-2 text-sm font-bold text-white shadow-sm">
+            <span className={styles.timerShort}>Focus </span>
+            <span className={styles.timerLabel}>{openSession.mode === "countdown" ? "Countdown" : "Tracking"} · {openSession.status}</span>
+          </button>
+        )}
+        {showCompanion && (
+          <FloatingCompanion
+            reaction={companionReaction}
+            focusActive={Boolean(openSession)}
+            onOpenStore={() => navigate("cat")}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -1155,9 +1172,8 @@ function HabitEditor({ habits, today, update }: { habits: Habit[]; today: string
   );
 }
 
-function FloatingCompanion({ reaction, focusActive, onOpenStore }: { reaction?: CompanionReaction; focusActive: boolean; onOpenStore: () => void }) {
+function RestingCompanion({ focusActive }: { focusActive: boolean }) {
   const [idlePose, setIdlePose] = useState<CatPose>("sitting");
-  const [blinking, setBlinking] = useState(false);
   const [walkingLeft, setWalkingLeft] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
@@ -1170,7 +1186,7 @@ function FloatingCompanion({ reaction, focusActive, onOpenStore }: { reaction?: 
   }, []);
 
   useEffect(() => {
-    if (reaction) return;
+    if (reducedMotion) return;
     return scheduleIdleBehavior({
       reducedMotion,
       random: Math.random,
@@ -1178,15 +1194,19 @@ function FloatingCompanion({ reaction, focusActive, onOpenStore }: { reaction?: 
       clearTimer: (timerId) => window.clearTimeout(timerId),
       onAction: (action) => {
         const allowedAction = companionIdleAction(action, focusActive);
-        setBlinking(allowedAction === "blink");
         setIdlePose(allowedAction === "walk" ? "walking" : allowedAction === "sleep" ? "sleeping" : "sitting");
         if (allowedAction === "walk") setWalkingLeft((value) => !value);
       },
-      onSit: () => { setIdlePose("sitting"); setBlinking(false); },
+      onSit: () => setIdlePose("sitting"),
     });
-  }, [focusActive, reaction, reducedMotion]);
+  }, [focusActive, reducedMotion]);
 
-  const reactionPose: Partial<Record<CompanionReaction["kind"], CatPose>> = {
+  const pose = focusActive ? "sleeping" : reducedMotion ? "sitting" : idlePose;
+  return <PixelKitten compact pose={pose} walkingLeft={walkingLeft} blinking={false} />;
+}
+
+function FloatingCompanion({ reaction, focusActive, onOpenStore }: { reaction?: CompanionReaction; focusActive: boolean; onOpenStore: () => void }) {
+  const reactionPose: Record<CompanionReaction["kind"], CatPose> = {
     morning: "eating",
     "session-complete": "happy",
     "session-stopped": "sitting",
@@ -1194,14 +1214,23 @@ function FloatingCompanion({ reaction, focusActive, onOpenStore }: { reaction?: 
     "habit-complete": "high-five",
     milestone: "milestone",
   };
-  const pose = reaction ? reactionPose[reaction.kind] ?? "sitting" : idlePose;
 
-  return <aside className="global-companion pointer-events-none fixed z-30" aria-live="polite">
-    {reaction && <div className="companion-speech mb-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-center text-xs font-bold text-stone-800 shadow-lg">{reaction.message}</div>}
-    <button type="button" className="pointer-events-auto block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-700" onClick={onOpenStore} aria-label="Open Cat Store">
-      <PixelKitten compact pose={pose} walkingLeft={walkingLeft} blinking={blinking} />
-    </button>
-  </aside>;
+  return (
+    <aside className="global-companion">
+      <div role="status" aria-atomic="true">
+        {reaction && (
+          <p key={reaction.id} className="companion-speech" style={{ animationDuration: `${reaction.durationMs}ms` }}>
+            {reaction.message}
+          </p>
+        )}
+      </div>
+      <button type="button" className="pointer-events-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-700" onClick={onOpenStore} aria-label="Open Cat Store">
+        {reaction
+          ? <PixelKitten key={reaction.id} compact pose={reactionPose[reaction.kind]} walkingLeft={false} blinking={false} />
+          : <RestingCompanion focusActive={focusActive} />}
+      </button>
+    </aside>
+  );
 }
 
 function CatRoom({ state, today, update }: { state: AppState; today: string; update: (recipe: (state: AppState) => AppState) => void }) {
@@ -1910,7 +1939,7 @@ const furLight = "#e7bd8c";
 const ink = "#3f2d24";
 
 function CatFace({ x, y, happy = false, sleepy = false }: { x: number; y: number; happy?: boolean; sleepy?: boolean }) {
-  return <g><polygon points={`${x},${y + 12} ${x + 5},${y} ${x + 13},${y + 12}`} fill={furDark}/><polygon points={`${x + 27},${y + 12} ${x + 35},${y} ${x + 40},${y + 12}`} fill={furDark}/><polygon points={`${x + 4},${y + 9} ${x + 6},${y + 4} ${x + 10},${y + 10}`} fill="#e8a4a4"/><polygon points={`${x + 30},${y + 10} ${x + 34},${y + 4} ${x + 36},${y + 9}`} fill="#e8a4a4"/><rect x={x + 4} y={y + 9} width="32" height="24" fill={fur}/><rect x={x + 1} y={y + 15} width="38" height="12" fill={fur}/><rect x={x + 10} y={y + 20} width="20" height="13" fill={furLight}/>{sleepy || happy ? <><rect x={x + 9} y={y + 18} width="6" height="2" fill={ink}/><rect x={x + 25} y={y + 18} width="6" height="2" fill={ink}/></> : <><rect x={x + 10} y={y + 17} width="4" height="5" fill={ink}/><rect x={x + 26} y={y + 17} width="4" height="5" fill={ink}/></>}<rect x={x + 18} y={y + 23} width="4" height="3" fill={furDark}/><rect x={x + 16} y={y + 27} width="3" height="1" fill={furDark}/><rect x={x + 21} y={y + 27} width="3" height="1" fill={furDark}/><Whiskers x={x} y={y}/></g>;
+  return <g><polygon points={`${x},${y + 12} ${x + 5},${y} ${x + 13},${y + 12}`} fill={furDark}/><polygon points={`${x + 27},${y + 12} ${x + 35},${y} ${x + 40},${y + 12}`} fill={furDark}/><polygon points={`${x + 4},${y + 9} ${x + 6},${y + 4} ${x + 10},${y + 10}`} fill="#e8a4a4"/><polygon points={`${x + 30},${y + 10} ${x + 34},${y + 4} ${x + 36},${y + 9}`} fill="#e8a4a4"/><rect x={x + 4} y={y + 9} width="32" height="24" fill={fur}/><rect x={x + 1} y={y + 15} width="38" height="12" fill={fur}/><rect x={x + 10} y={y + 20} width="20" height="13" fill={furLight}/>{sleepy || happy ? <><rect x={x + 9} y={y + 18} width="6" height="2" fill={ink}/><rect x={x + 25} y={y + 18} width="6" height="2" fill={ink}/></> : <g className="kitten-eyes"><rect x={x + 10} y={y + 17} width="4" height="5" fill={ink}/><rect x={x + 26} y={y + 17} width="4" height="5" fill={ink}/></g>}<rect x={x + 18} y={y + 23} width="4" height="3" fill={furDark}/><rect x={x + 16} y={y + 27} width="3" height="1" fill={furDark}/><rect x={x + 21} y={y + 27} width="3" height="1" fill={furDark}/><Whiskers x={x} y={y}/></g>;
 }
 
 function Whiskers({ x, y }: { x: number; y: number }) {
@@ -1922,7 +1951,7 @@ function CurvedTail({ x, y, raised = false }: { x: number; y: number; raised?: b
 }
 
 function SittingKitten({ blinking }: { blinking: boolean }) {
-  return <g><CurvedTail x={93} y={81}/><rect x="65" y="49" width="34" height="39" fill={fur}/><rect x="71" y="55" width="22" height="33" fill={furLight}/><CatFace x={62} y={17} happy={blinking}/><rect x="64" y="82" width="8" height="12" fill={furDark}/><rect x="74" y="82" width="8" height="12" fill={fur}/><rect x="86" y="82" width="8" height="12" fill={fur}/><rect x="96" y="82" width="8" height="12" fill={furDark}/></g>;
+  return <g><g className="kitten-tail"><CurvedTail x={93} y={81}/></g><rect x="65" y="49" width="34" height="39" fill={fur}/><rect x="71" y="55" width="22" height="33" fill={furLight}/><CatFace x={62} y={17} happy={blinking}/><rect x="64" y="82" width="8" height="12" fill={furDark}/><rect x="74" y="82" width="8" height="12" fill={fur}/><rect x="86" y="82" width="8" height="12" fill={fur}/><rect x="96" y="82" width="8" height="12" fill={furDark}/></g>;
 }
 
 function WalkingKitten() {
