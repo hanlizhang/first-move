@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import {
   authNotice,
@@ -8,9 +9,9 @@ import {
   buildAuthResultUrl,
   exchangeCallbackCode,
   legacyAuthResultUrl,
-  requestMagicLink,
+  requestSignInEmail,
   restoredEmail,
-  runMagicLinkSubmission,
+  runEmailSubmission,
   signOut,
 } from "./auth-flow.ts";
 import { STORAGE_KEY } from "./repository.ts";
@@ -34,9 +35,9 @@ test("opening the Web App does not move the Supabase callback into /app", () => 
   );
 });
 
-test("magic-link request uses the current origin callback", async () => {
+test("email sign-in request uses the current origin callback", async () => {
   let received: unknown;
-  const result = await requestMagicLink(
+  const result = await requestSignInEmail(
     {
       async signInWithOtp(input) {
         received = input;
@@ -143,7 +144,7 @@ test("submit failure returns from loading state without an unhandled rejection",
   const loadingStates: boolean[] = [];
   let authenticationRequests = 0;
 
-  const result = await runMagicLinkSubmission(async () => {
+  const result = await runEmailSubmission(async () => {
     validateSupabasePublicConfig(undefined, "sb_publishable_test");
     authenticationRequests += 1;
     return { ok: true, message: "unexpected" };
@@ -208,4 +209,20 @@ test("email verification uses the original address, preserves leading zeros and 
   }, email, "00123456");
   assert.equal(result.ok, false);
   assert.doesNotMatch(result.message, /private detail|00123456/);
+});
+
+test("both email bodies send code-only Web mail and preserve link-only iOS mail", () => {
+  const condition = '{{ if eq .RedirectTo "https://firstmovestartsmall.com/auth/callback" }}';
+  for (const template of ["confirm-signup", "magic-link"]) {
+    const body = readFileSync(new URL(`../../docs/release/emails/${template}.html`, import.meta.url), "utf8").trim();
+    assert.ok(body.startsWith(condition));
+    assert.ok(body.endsWith("{{ end }}"));
+    assert.doesNotMatch(body, /\{%|%\}/);
+    const branches = body.split("{{ else }}");
+    assert.equal(branches.length, 2);
+    assert.ok(branches[0].includes("{{ .Token }}"));
+    assert.doesNotMatch(branches[0], /ConfirmationURL|TokenHash|href=/i);
+    assert.ok(branches[1].includes('href="{{ .ConfirmationURL }}"'));
+    assert.doesNotMatch(branches[1], /\.Token/);
+  }
 });
