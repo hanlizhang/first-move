@@ -18,7 +18,7 @@ The app is inspired by behavioral activation and intentional-use design. It is n
 6. Receive duplicate-safe local points and virtual-kitten feedback.
 7. Optionally add a private Mini Journal entry.
 
-Morning Start adds a fixed toothbrush-photo check before daily planning. “I’m Stuck” remains available independently at any time.
+On the Web, Morning Start offers an optional toothbrush photo check. Skip it to go straight to planning. “I’m Stuck” remains available independently at any time.
 
 ## Features
 
@@ -59,14 +59,16 @@ Toothbrush images are resized in the browser to JPEG with a maximum dimension of
 
 ## GPT-5.6 Luna integration
 
-GPT-5.6 Luna powers two optional, reviewable capabilities:
+We’re testing two optional AI features on the Web first. The current iOS app has no AI features. User feedback will guide whether either feature comes to iOS.
 
 1. **Multimodal toothbrush verification:** the server submits one low-detail image and accepts only a structured result indicating whether a real physical toothbrush is clearly visible. Ambiguous scenes, drawings, screenshots, and text-only images must fail.
 2. **Structured daily planning:** the server submits only the user’s explicit brain dump and receives one First Move, up to three priority tasks, up to three optional tasks, fixed categories and durations, and a concrete first step for every item. Nothing is saved before review and confirmation.
 
 Both integrations use the fixed `gpt-5.6-luna` model identifier. Live dispatch requires an authenticated Supabase bearer session, authoritative RevenueCat entitlement verification, and an atomic server-side quota reservation.
 
-Authenticated Free accounts receive exactly five lifetime paid-provider actions shared across AI features. Active Pro accounts receive 1 daily-plan, 3 toothbrush-verification, and 5 Make this smaller actions per authoritative local day. Web Settings displays the trusted plan and remaining allowance; it does not authorize dispatch. Guest has no live paid-provider access and retains manual/local/mock fallbacks.
+Free accounts have five lifetime live requests shared across both features, including prior use. Reservation happens before provider dispatch, so a provider failure can consume a use. Existing Pro entitlements retain their server limits of one day plan and three toothbrush checks per local day. The Web “Make this smaller” action runs locally without spending the reserved `make_smaller` allowance. Neither client offers a Pro purchase.
+
+Signed-in Web Settings can query RevenueCat for the existing entitlement and Supabase for usage even with both live flags off. Reading the allowance does not reserve a use or call OpenAI. Guests can plan manually and skip Morning Start.
 
 ## Codex collaboration
 
@@ -117,8 +119,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `OPENAI_API_KEY` | Live AI only | unset | Server-side OpenAI credential |
 | `OPENAI_LIVE_VISION` | No | `false` | Set exactly `true` to enable live toothbrush verification |
 | `OPENAI_LIVE_PLANNING` | No | `false` | Set exactly `true` to enable live daily planning |
-| `SUPABASE_SERVICE_ROLE_KEY` | Live AI only | unset | Server-only key for the narrowly granted quota reservation RPC |
-| `REVENUECAT_SECRET_API_KEY` | Live AI only | unset | Server-only RevenueCat REST API v1 secret used to verify `pro` |
+| `SUPABASE_SERVICE_ROLE_KEY` | AI access and account deletion | unset | Server-only key for account write checks, quota reservation and account deletion |
+| `REVENUECAT_SECRET_API_KEY` | AI access and account deletion | unset | Server-only RevenueCat REST API v1 secret for entitlement checks and customer deletion |
 | `AI_SERVER_REGION_CODE` | No | `ZZ` | Trusted two-letter deployment-region ledger metadata; not an allowlist |
 
 Never commit `.env.local` or credentials. Enabling a live flag without `OPENAI_API_KEY` returns a safe configuration error and does not fall back to an undisclosed paid call.
@@ -156,7 +158,7 @@ Vercel builds the root Next.js Web app. EAS builds the independent `/mobile` Exp
 - True-device iOS/Android and remaining Mobile↔Web/offline/restart/account-switch acceptance remain release gates
 - Running timers are device-owned and are not taken over or synchronized in realtime across devices
 - Browser timers cannot guarantee system-level alarms when the browser or device suspends the page
-- Authenticated server-controlled AI quotas and Web plan/allowance presentation are implemented; Guest paid-provider AI is excluded, while production region allowlisting/rate limits and Mobile AI UI remain deferred
+- Authenticated server-controlled AI quotas and Web plan/allowance presentation are implemented; Guest paid-provider AI is excluded, while production region allowlisting and rate limits remain deferred
 - Camera behavior depends on browser support, HTTPS, and user permission
 - AI output can be wrong and always requires user review
 - The kitten is intentionally lightweight SVG/CSS animation rather than a full game
@@ -164,7 +166,7 @@ Vercel builds the root Next.js Web app. EAS builds the independent `/mobile` Exp
 
 ## Release backlog
 
-The current deferred release work—including Web Billing, Mobile AI UI, Make this smaller provider integration, production AI region/rate controls, true-device testing, and store submission—is tracked in `TASKS.md`.
+The current deferred release work—including Web Billing, Make this smaller provider integration, production AI region/rate controls, true-device testing, and store submission—is tracked in `TASKS.md`.
 
 ## License
 

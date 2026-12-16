@@ -26,3 +26,13 @@ test("legal rendering activates ordinary HTTPS and email links", () => {
   assert.match(legalPage, /href=\{token\}/);
   assert.match(legalPage, /href=\{`mailto:\$\{token\}`\}/);
 });
+
+test("Web AI previews are distinguished from current iOS features", () => {
+  for (const file of ["privacy-policy", "terms-of-use", "support"]) {
+    const copy = readFileSync(new URL(`../../docs/legal/${file}.md`, import.meta.url), "utf8");
+    assert.match(copy, /iOS app (?:currently )?has no AI features/i);
+    assert.match(copy, /toothbrush/i);
+    assert.match(copy, /plan manually/i);
+    assert.match(copy, /OpenAI/);
+  }
+});

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Steps } from "./_brand/steps";
 
 type LegalDocument = "privacy-policy.md" | "support.md" | "terms-of-use.md";
 type Block =
@@ -16,13 +17,13 @@ export function LegalPage({ document }: { document: LegalDocument }) {
   );
 
   return (
-    <main className="min-h-screen bg-[#f7f4ee] px-4 py-8 text-stone-900 sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
       <article className="mx-auto max-w-3xl rounded-3xl border border-stone-200 bg-white/90 px-5 py-7 shadow-sm sm:px-10 sm:py-10">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-xl text-sm font-extrabold text-violet-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700"
+          className="inline-flex min-h-11 items-center gap-2 text-lg font-semibold tracking-tight text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
         >
-          First Move: Start Small
+          <Steps /> First Move
         </Link>
         <div className="mt-5 space-y-4">
           {parseBlocks(markdown).map((block, index) => renderBlock(block, index))}
@@ -31,9 +32,9 @@ export function LegalPage({ document }: { document: LegalDocument }) {
           aria-label="Legal and support"
           className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-stone-200 pt-6 text-sm font-bold"
         >
-          <Link className="text-violet-700 hover:underline" href="/privacy">Privacy Policy</Link>
-          <Link className="text-violet-700 hover:underline" href="/terms">Terms of Use</Link>
-          <Link className="text-violet-700 hover:underline" href="/support">Support</Link>
+          <Link className="text-foreground hover:underline" href="/privacy">Privacy Policy</Link>
+          <Link className="text-foreground hover:underline" href="/terms">Terms of Use</Link>
+          <Link className="text-foreground hover:underline" href="/support">Support</Link>
         </nav>
       </article>
     </main>
@@ -89,12 +90,12 @@ function parseBlocks(markdown: string): Block[] {
 function renderBlock(block: Block, key: number): ReactNode {
   if (block.kind === "heading") {
     if (block.level === 1) {
-      return <h1 key={key} className="text-3xl font-black tracking-tight text-stone-900 sm:text-4xl">{inline(block.text)}</h1>;
+      return <h1 key={key} className="text-3xl font-(family-name:--brand-display) font-[445] tracking-tight text-foreground sm:text-4xl">{inline(block.text)}</h1>;
     }
     if (block.level === 2) {
-      return <h2 key={key} className="pt-5 text-xl font-extrabold tracking-tight text-stone-900 sm:text-2xl">{inline(block.text)}</h2>;
+      return <h2 key={key} className="pt-5 text-xl font-(family-name:--brand-display) font-[445] tracking-tight text-foreground sm:text-2xl">{inline(block.text)}</h2>;
     }
-    return <h3 key={key} className="pt-3 text-lg font-extrabold text-stone-900">{inline(block.text)}</h3>;
+    return <h3 key={key} className="pt-3 text-lg font-extrabold text-foreground">{inline(block.text)}</h3>;
   }
 
   if (block.kind === "list") {
@@ -114,8 +115,8 @@ function inline(text: string): ReactNode[] {
   return tokens.filter(Boolean).map((token, index) => {
     if (token === "  \n" || token === "\n") return <br key={index} />;
     if (token.startsWith("**") && token.endsWith("**")) return <strong key={index}>{token.slice(2, -2)}</strong>;
-    if (token.startsWith("https://")) return <a key={index} className="break-words font-semibold text-violet-700 underline underline-offset-2" href={token}>{token}</a>;
-    if (/^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(token)) return <a key={index} className="break-words font-semibold text-violet-700 underline underline-offset-2" href={`mailto:${token}`}>{token}</a>;
+    if (token.startsWith("https://")) return <a key={index} className="break-words font-semibold text-foreground underline underline-offset-2" href={token}>{token}</a>;
+    if (/^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(token)) return <a key={index} className="break-words font-semibold text-foreground underline underline-offset-2" href={`mailto:${token}`}>{token}</a>;
     return token;
   });
 }

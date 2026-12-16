@@ -8,7 +8,7 @@ First Move: Start Small (“First Move”) is operated by **Hanli Zhang**, an in
 
 This Policy explains how First Move handles personal information in the iOS app, on the website, and through optional accounts and cloud synchronization.
 
-The iOS 1.0 app is a one-time paid App Store download. It has no In-App Purchases, subscriptions, or user-facing AI features. It does not capture or upload your photos. The separate Web app has different optional features, described in section 6.
+The iOS app is currently free to download from the App Store. It has no In-App Purchases, subscriptions, or user-facing AI features. It does not capture or upload your photos. The separate Web app has different optional features, described in section 6.
 
 ## 1. Guest Mode
 
@@ -59,21 +59,21 @@ First Move also processes request and mutation identifiers, dates, time zones, s
 
 Authentication, email, and hosting providers process and may retain technical connection, delivery, request, and error logs, which may include IP addresses, request times, response status, and error information, for service delivery, security, and troubleshooting. First Move does not include a separate advertising, behavioral analytics, or crash-reporting SDK in the iOS app, and does not upload client app-performance telemetry. Functional activity records are still collected when you synchronize an account.
 
-## 5. App Store purchase
+## 5. App Store downloads and previous purchases
 
-Apple distributes the iOS app and handles its one-time upfront purchase. After purchase and installation, all included functionality is available without another payment.
+Apple distributes the iOS app. If you previously paid to download First Move, Apple handled that purchase. All included functionality remains available without an additional payment.
 
 The iOS app does not read App Store receipts, collect App Store purchase history, or request payment-card information. Apple handles App Store transaction and refund requests under its own terms and privacy practices.
 
 ## 6. Separate Web features and legacy records
 
-The Web app can offer optional day-planning and toothbrush-verification requests. These are not features of the iOS 1.0 app.
+First Move is testing two optional AI features on the Web first. Signed-in users can ask AI to organize a day plan or check a toothbrush photo for Morning Start. The current iOS app has no AI features. You can plan manually on both platforms.
 
 If you expressly submit a Web planning request, the submitted brain-dump text is sent to First Move's server. If you expressly request Web toothbrush verification, the selected image is sent to that server. When live processing is enabled, the submitted text or image is passed to **OpenAI** for that request. Selecting a photo alone does not upload it. Journal entries and unrelated workspace content are not automatically included.
 
 Verification images are not saved in First Move's account database, Journal, synchronization queue, or file storage. Providers still process the request and may retain operational information under their own practices; this is not a promise of zero provider retention.
 
-For Web access checks, First Move's server can send the account identifier to **RevenueCat** and read existing entitlement information. Web AI authorization records can include the account and request identifiers, feature, a fingerprint of the submitted request, access decision, provider and model metadata, dates, time zone, region, and dispatch timestamps. These records support access limits, security, and duplicate-request prevention; they do not contain the original submitted text, image, or generated response.
+When you open Settings while signed in on the Web or request a live AI feature, First Move’s server can send your account identifier to **RevenueCat** to check existing access rights. Web AI authorization records can include the account and request identifiers, feature, a fingerprint of the submitted request, access decision, provider and model metadata, dates, time zone, region, and dispatch timestamps. These records support access limits, security, and duplicate-request prevention; they do not contain the original submitted text, image, or generated response.
 
 Separately, the account-deletion service sends an account identifier to RevenueCat to request removal of any legacy customer record, including records created during testing. It does this even if no matching customer exists. It checks the deletion response status without reading purchase history. The iOS app does not initialize RevenueCat, identify users to its SDK, or use it for purchases or feature access.
 
@@ -84,7 +84,7 @@ First Move uses:
 - **Supabase** for authentication, account data, and cloud synchronization;
 - **Resend** for transactional authentication email;
 - **Vercel** for website and server API hosting;
-- **Apple** for iOS distribution and the upfront App Store transaction; and
+- **Apple** for iOS distribution and any previous App Store purchases; and
 - **OpenAI and RevenueCat** only for the separate Web or legacy processing described in section 6, not for iOS purchase or AI features.
 
 First Move processes information to provide requested features, authenticate accounts, synchronize content and progress, prevent duplicate or unauthorized activity, secure and troubleshoot the service, respond to support and privacy requests, complete account deletion, and meet applicable legal obligations.

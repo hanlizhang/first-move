@@ -173,7 +173,7 @@ test("Web renders trusted Pro, Free, and Guest access distinctly", () => {
   assert.deepEqual(pro.allowances, [
     "Plan my day: 0 of 1 remaining today",
     "Toothbrush verification: 2 of 3 remaining today",
-    "Make this smaller: 4 of 5 remaining today",
+    "Make this smaller works on your device and uses no AI actions.",
   ]);
 
   const free = webAiAccessPresentation({
@@ -182,6 +182,7 @@ test("Web renders trusted Pro, Free, and Guest access distinctly", () => {
   });
   assert.equal(free.heading, "Current plan: Free");
   assert.equal(free.summary, "3 of 5 AI actions remaining");
+  assert.match(free.allowances[0], /plans and toothbrush checks share.*life of your account/);
 
   const guest = webAiAccessPresentation({ kind: "guest" });
   assert.match(guest.heading, /unavailable until sign-in/i);

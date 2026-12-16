@@ -1,5 +1,9 @@
 # First Move — MVP Product Requirements
 
+## Web release — 2026-12-15
+
+The public site lives at `/`. Keep the existing Web App at `/app` on the same origin with its guest workspace, optional sign-in, sync and PWA identity. The public site describes only supported cross-device features. The iPhone app is currently free to download. This supersedes the historical download price in the release notes below. Previous purchases and refund support remain covered.
+
 ## Approved iOS 1.0 release override — 2026-10-13
 
 The App Store application is **USD $2.99 paid upfront, once**. App Store purchase/download authorization happens before installation. All included functionality is available after installation without an additional purchase. iOS 1.0 contains no In-App Purchases, subscriptions, First Move Pro tier, RevenueCat client, receipt validation, purchase/restore controls, or user-facing AI. Do not implement a $2.99 non-consumable IAP or receipt gate.

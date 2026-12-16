@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { AUTH_UNAVAILABLE_MESSAGE, requestMagicLink, signOut } from "@/lib/auth-flow";
+import { AUTH_UNAVAILABLE_MESSAGE, requestMagicLink, signOut, verifyEmailCode } from "@/lib/auth-flow";
 import {
   loadWebAiAccessStatus,
   webAiAccessPresentation,
@@ -29,6 +29,8 @@ import { createClient, currentSupabaseAccessToken } from "@/lib/supabase/client"
 
 interface AuthSettingsProps {
   initialEmail: string | null;
+  requestedEmail: string;
+  onRequestChange: (email: string) => void;
   onCloudStatusChange?: (status: CloudSyncStatus) => void;
   cloudModeActive?: boolean;
   runtimeStatus?: CloudSyncStatus;
@@ -39,14 +41,20 @@ interface AuthSettingsProps {
 }
 
 export default function AuthSettings({
-  initialEmail, onCloudStatusChange, cloudModeActive = false, runtimeStatus = "not-initialized",
+  initialEmail, requestedEmail, onRequestChange, onCloudStatusChange, cloudModeActive = false, runtimeStatus = "not-initialized",
   lastSuccessfulSyncAt, onRefreshCloud, onRetryCloud, onActivateCloud,
 }: AuthSettingsProps) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(requestedEmail);
   const [authenticatedEmail, setAuthenticatedEmail] = useState(initialEmail);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [resendPaused, setResendPaused] = useState(false);
+  useEffect(() => {
+    if (!resendPaused) return;
+    const timer = window.setTimeout(() => setResendPaused(false), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [resendPaused]);
   const [accountCloudState, setAccountCloudState] = useState<AccountCloudState>();
   const [phase, setPhase] = useState<CloudSetupPhase>("set-up");
   const [confirmCloudHydration, setConfirmCloudHydration] = useState(false);
@@ -146,6 +154,7 @@ export default function AuthSettings({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || resendPaused) return;
     setPending(true);
     try {
       const result = await requestMagicLink(
@@ -153,7 +162,28 @@ export default function AuthSettings({
         email,
         window.location.origin,
       );
+      if (result.ok) {
+        onRequestChange(email.trim());
+        setResendPaused(true);
+      }
       setMessage(result.message);
+    } catch {
+      setMessage(AUTH_UNAVAILABLE_MESSAGE);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function confirmCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const code = String(new FormData(form).get("code") ?? "");
+    form.reset();
+    setPending(true);
+    try {
+      const result = await verifyEmailCode(createClient().auth, requestedEmail, code);
+      setMessage(result.message);
+      if (result.ok) router.replace("/app?auth=success", { scroll: false });
     } catch {
       setMessage(AUTH_UNAVAILABLE_MESSAGE);
     } finally {
@@ -163,14 +193,19 @@ export default function AuthSettings({
 
   async function logout() {
     setPending(true);
-    const result = await signOut(createClient().auth);
-    setMessage(result.message);
-    if (result.ok) {
-      setAuthenticatedEmail(null);
-      setAiAccess({ kind: "guest" });
-      router.refresh();
+    try {
+      const result = await signOut(createClient().auth);
+      setMessage(result.message);
+      if (result.ok) {
+        // The sign-out subscription refreshes the server state in every tab.
+        setAuthenticatedEmail(null);
+        setAiAccess({ kind: "guest" });
+      }
+    } catch {
+      setMessage("We could not sign you out. Please try again.");
+    } finally {
+      setPending(false);
     }
-    setPending(false);
   }
 
   return (
@@ -178,8 +213,8 @@ export default function AuthSettings({
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Optional account</p>
       <h1 id="sync-heading" className="mt-2 text-3xl font-bold tracking-tight">Sync across devices</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">
-        Sign in with a secure email link. Guest Mode stays available. After cloud mode is activated,
-        Supabase is the canonical account copy and this device keeps an immediate local cache.
+        Sign in by email to set up sync, or keep using Guest Mode on this device.
+        Signing in won’t automatically upload or merge your guest progress.
       </p>
 
       <AiAccessPanel state={aiAccess} />
@@ -258,22 +293,43 @@ export default function AuthSettings({
             type="email"
             autoComplete="email"
             required
+            disabled={pending}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              onRequestChange("");
+              setResendPaused(false);
+              setMessage("");
+            }}
             className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
             placeholder="you@example.com"
           />
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || resendPaused}
             className="mt-3 min-h-11 rounded-lg bg-violet-700 px-4 py-2 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 disabled:opacity-60"
           >
-            {pending ? "Sending link…" : "Email me a sign-in link"}
+            {resendPaused ? "Email sent" : requestedEmail ? "Resend sign-in email" : pending ? "Sending…" : "Send sign-in email"}
           </button>
         </form>
       )}
 
       <p className="mt-4 text-sm text-stone-600" aria-live="polite">{message}</p>
+      {!authenticatedEmail && requestedEmail && (
+        <details className="mt-3 max-w-md">
+          <summary className="cursor-pointer py-2 text-sm font-bold underline">My email has a code</summary>
+          <form className="mt-2" onSubmit={confirmCode} method="post">
+            <label className="block text-sm font-bold" htmlFor="sync-code">Email code</label>
+            <input id="sync-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
+              required pattern="[0-9]{6,10}" maxLength={10} disabled={pending}
+              className="mt-2 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base" />
+            <button type="submit" disabled={pending}
+              className="mt-3 min-h-11 rounded-lg bg-violet-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+              {pending ? "Please wait…" : "Verify code"}
+            </button>
+          </form>
+        </details>
+      )}
       {process.env.NODE_ENV === "development" && phase === "failed" && safeDiagnostic && (
         <button type="button" onClick={copyDiagnostics} className="mt-2 min-h-11 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-bold">
           {diagnosticCopied ? "Diagnostics copied" : "Copy safe diagnostics"}
@@ -295,7 +351,7 @@ function AiAccessPanel({ state }: { state: WebAiAccessState }) {
       className={`mt-6 rounded-xl border p-4 ${presentation.tone === "success" ? "border-violet-200 bg-violet-50" : "border-stone-200 bg-stone-50"}`}
       aria-labelledby="ai-access-heading"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">First Move AI</p>
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">First Move AI · Web preview</p>
       <h2 id="ai-access-heading" className="mt-1 text-xl font-bold">{presentation.heading}</h2>
       <p className="mt-2 text-sm leading-6 text-stone-600">{presentation.summary}</p>
       {presentation.allowances.length > 0 && (
@@ -303,10 +359,12 @@ function AiAccessPanel({ state }: { state: WebAiAccessState }) {
           {presentation.allowances.map((allowance) => <li key={allowance}>{allowance}</li>)}
         </ul>
       )}
-      {state.kind === "ready" && state.status.accessBasis === "introductory" && (
-        <p className="mt-3 text-xs text-stone-500">Pro purchasing is currently available in the Mobile app. Web purchasing is not yet available.</p>
-      )}
-      <p className="mt-3 text-xs text-stone-500">This display is informational. The server checks access again before every live AI request.</p>
+      <p className="mt-3 text-sm leading-6 text-stone-600">
+        We’re trying AI day planning and toothbrush photo checks on the web first.
+        Both are optional. The iOS app currently has no AI features.
+        Your <a className="underline underline-offset-2" href="mailto:support@firstmovestartsmall.com">feedback</a> will help us decide whether to bring either one to iOS.
+      </p>
+      <p className="mt-3 text-xs text-stone-500">We check your access before each live request. A request can count even if it fails.</p>
     </section>
   );
 }

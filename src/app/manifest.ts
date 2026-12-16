@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "First Move",
     description: "A gentle way to take one small next step.",
     id: "/",
-    start_url: "/",
+    start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f4ee",
-    theme_color: "#f7f4ee",
+    background_color: "#fafaf7",
+    theme_color: "#fafaf7",
     icons: [
       {
         src: "/icon1",

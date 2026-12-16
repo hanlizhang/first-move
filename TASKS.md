@@ -1,5 +1,12 @@
 # First Move — Delivery Plan
 
+## Web release — 2026-12-15
+
+- [x] Serve the approved brand page at `/` and carry its typography and palette into the existing Web App at `/app`.
+- [x] Keep `/auth/callback`, support previous auth result links and installed launches, and retain the same storage keys.
+- [x] Update download text on the public legal and support pages. The older paid download checklist below is historical.
+- [ ] Verify an email link and a real cross-device sync round trip with a dedicated test account.
+
 > The Next.js Web app and the independent Expo Mobile app are implemented through the current Mobile v1 Focus, Tasks/Habits, authenticated sync, and Today v1 increments. Remaining work is tracked explicitly below and in the release backlog.
 
 ## iOS 1.0 paid-upfront simplification — current release checklist
