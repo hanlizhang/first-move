@@ -52,9 +52,9 @@ Apple handles App Store transactions, including previous purchases. For payment 
 
 ## 5. Scope and appropriate use
 
-The iOS 1.0 app has no user-facing AI or photo-verification features. Its planning tools are manual.
+The current iOS app has no AI features. You can plan manually on both iOS and the Web.
 
-The separate Web app may offer optional automated planning and toothbrush verification. When live processing is available, these requests use OpenAI. Only submit content you have the right to use and are willing to send for that purpose. Review generated suggestions before acting on them; they may be inaccurate or unsuitable. A toothbrush check does not establish whether or how well you brushed your teeth. These Web functions are separate from the iOS app.
+Signed-in users can try optional AI day planning and toothbrush photo verification on the Web first. Live requests use OpenAI and are subject to account limits. A request can count toward your allowance even if processing fails. Only submit content you have the right to use and are willing to send for that purpose. Review generated suggestions before acting on them; they may be inaccurate or unsuitable. A toothbrush check does not establish whether or how well you brushed your teeth.
 
 First Move is not a medical, psychological, dental, therapeutic, crisis, or emergency service. Its content is not a diagnosis or professional advice. Seek a qualified professional or local emergency service when needed.
 

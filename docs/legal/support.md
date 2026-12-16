@@ -12,6 +12,17 @@ First Move is currently **free to download** on the App Store. If you previously
 
 Apple handles App Store payments, downloads, and refund requests. For a billing or refund issue, use Apple's support and refund processes. For a problem using First Move after installation, contact us at the email above.
 
+## Can I try AI on my iPhone?
+
+The iOS app currently has no AI features. We’re trying two optional features in the Web app first, including in your phone’s browser. Sign in at https://firstmovestartsmall.com/app to try them.
+
+- **Morning Start** checks a photo for a toothbrush when you choose **Verify photo**. Choose **Skip without reward** to go straight to planning.
+- **Organize with AI** turns the notes you enter into a draft day plan. Review and edit it before saving, or choose **Plan manually**.
+
+Live requests send the selected photo or the text you enter to OpenAI. Free accounts share **five AI uses in total** across both features, including past uses. These do not reset each day. A request can count even if processing fails. Check your balance in **Settings**. The separate limit of three photo attempts per day does not add AI uses.
+
+Would either feature help you on iOS? Tell us at support@firstmovestartsmall.com. Your feedback will help us decide whether to add them. Please leave out photos and private notes.
+
 ## Guest Mode and Start fresh
 
 Guest Mode works without an account and keeps your workspace on your device. Signing in does not automatically upload or merge Guest data.

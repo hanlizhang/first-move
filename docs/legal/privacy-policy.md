@@ -67,13 +67,13 @@ The iOS app does not read App Store receipts, collect App Store purchase history
 
 ## 6. Separate Web features and legacy records
 
-The Web app can offer optional day-planning and toothbrush-verification requests. These are not features of the iOS 1.0 app.
+First Move is testing two optional AI features on the Web first. Signed-in users can ask AI to organize a day plan or check a toothbrush photo for Morning Start. The current iOS app has no AI features. You can plan manually on both platforms.
 
 If you expressly submit a Web planning request, the submitted brain-dump text is sent to First Move's server. If you expressly request Web toothbrush verification, the selected image is sent to that server. When live processing is enabled, the submitted text or image is passed to **OpenAI** for that request. Selecting a photo alone does not upload it. Journal entries and unrelated workspace content are not automatically included.
 
 Verification images are not saved in First Move's account database, Journal, synchronization queue, or file storage. Providers still process the request and may retain operational information under their own practices; this is not a promise of zero provider retention.
 
-For Web access checks, First Move's server can send the account identifier to **RevenueCat** and read existing entitlement information. Web AI authorization records can include the account and request identifiers, feature, a fingerprint of the submitted request, access decision, provider and model metadata, dates, time zone, region, and dispatch timestamps. These records support access limits, security, and duplicate-request prevention; they do not contain the original submitted text, image, or generated response.
+When you open Settings while signed in on the Web or request a live AI feature, First Move’s server can send your account identifier to **RevenueCat** to check existing access rights. Web AI authorization records can include the account and request identifiers, feature, a fingerprint of the submitted request, access decision, provider and model metadata, dates, time zone, region, and dispatch timestamps. These records support access limits, security, and duplicate-request prevention; they do not contain the original submitted text, image, or generated response.
 
 Separately, the account-deletion service sends an account identifier to RevenueCat to request removal of any legacy customer record, including records created during testing. It does this even if no matching customer exists. It checks the deletion response status without reading purchase history. The iOS app does not initialize RevenueCat, identify users to its SDK, or use it for purchases or feature access.
 

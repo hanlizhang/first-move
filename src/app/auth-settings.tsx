@@ -295,7 +295,7 @@ function AiAccessPanel({ state }: { state: WebAiAccessState }) {
       className={`mt-6 rounded-xl border p-4 ${presentation.tone === "success" ? "border-violet-200 bg-violet-50" : "border-stone-200 bg-stone-50"}`}
       aria-labelledby="ai-access-heading"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">First Move AI</p>
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-700">First Move AI · Web preview</p>
       <h2 id="ai-access-heading" className="mt-1 text-xl font-bold">{presentation.heading}</h2>
       <p className="mt-2 text-sm leading-6 text-stone-600">{presentation.summary}</p>
       {presentation.allowances.length > 0 && (
@@ -303,10 +303,12 @@ function AiAccessPanel({ state }: { state: WebAiAccessState }) {
           {presentation.allowances.map((allowance) => <li key={allowance}>{allowance}</li>)}
         </ul>
       )}
-      {state.kind === "ready" && state.status.accessBasis === "introductory" && (
-        <p className="mt-3 text-xs text-stone-500">Pro purchasing is currently available in the Mobile app. Web purchasing is not yet available.</p>
-      )}
-      <p className="mt-3 text-xs text-stone-500">This display is informational. The server checks access again before every live AI request.</p>
+      <p className="mt-3 text-sm leading-6 text-stone-600">
+        We’re trying AI day planning and toothbrush photo checks on the web first.
+        Both are optional. The iOS app currently has no AI features.
+        Your <a className="underline underline-offset-2" href="mailto:support@firstmovestartsmall.com">feedback</a> will help us decide whether to bring either one to iOS.
+      </p>
+      <p className="mt-3 text-xs text-stone-500">We check your access before each live request. A request can count even if it fails.</p>
     </section>
   );
 }

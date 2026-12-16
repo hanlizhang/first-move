@@ -76,7 +76,7 @@ export function webAiAccessPresentation(
     return {
       heading: "Current plan: Free",
       summary: `${state.status.remainingIntroductoryTotal} of 5 AI actions remaining`,
-      allowances: ["This lifetime introductory allowance is shared across AI features."],
+      allowances: ["AI plans and toothbrush checks share these five uses for the life of your account."],
       tone: "default",
     };
   }
@@ -87,7 +87,7 @@ export function webAiAccessPresentation(
     allowances: [
       `Plan my day: ${remaining.daily_plan} of 1 remaining today`,
       `Toothbrush verification: ${remaining.toothbrush_verification} of 3 remaining today`,
-      `Make this smaller: ${remaining.make_smaller} of 5 remaining today`,
+      "Make this smaller works on your device and uses no AI actions.",
     ],
     tone: "success",
   };

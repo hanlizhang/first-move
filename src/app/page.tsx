@@ -33,6 +33,7 @@ const questions = [
   ["What if I don’t know where to start?", "Choose what’s getting in the way. First Move suggests a small action you can try, change, or replace with your own. You can stop after that one thing."],
   ["Do I need an account?", "No. Start as a guest and your progress stays on this device. To sign in on the web, open the Web App and choose Settings, then Sign in to sync."],
   ["Can I switch between iPhone and web?", "Yes. Sign in and set up sync to share tasks, habits and saved focus sessions. Live timers stay on the device where they started. Features vary by platform, and guest data doesn’t merge automatically."],
+  ["Does First Move use AI?", "We’re trying two optional AI features on the web first. Sign in to turn your notes into a day plan or check a toothbrush photo for Morning Start. The iOS app has no AI features today. Your feedback will help us decide whether to bring either one to iOS."],
   ["Is First Move free to download?", "Yes. First Move is free to download on iPhone. You can also try it in your browser without installing anything."],
 ];
 
