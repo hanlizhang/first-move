@@ -25,16 +25,14 @@ import {
   restoreAuthSession,
   type AuthState,
 } from "../auth/auth-state.ts";
-import {
-  requestMagicLink,
-  type AuthActionResult,
-} from "../auth/magic-link.ts";
+import { createEmailCodeActions } from "../auth/email-code.ts";
 import { signOutWithoutDeletingLocalData } from "../auth/sign-out.ts";
 import {
   finalizeAcceptedMobileAccountDeletion,
   initiateMobileAccountDeletion,
   isAccountDeletionQuarantined,
   type MobileAccountDeletionOutcome,
+  type MobileDeletionSessionSource,
 } from "../account-deletion/account-deletion.ts";
 import {
   cloudHydrationForUser,
@@ -80,6 +78,7 @@ import {
 } from "../local/daily-plans.ts";
 import { getFirstMoveApiBaseUrl } from "../config.ts";
 import { getSupabaseClient } from "../supabase/client.ts";
+import { createEmailCodeAuth } from "../supabase/email-code-auth.ts";
 import { localWorkspaceOwnerForAuth } from "./local-workspace-owner.ts";
 import {
   createWorkspaceStartupController,
@@ -100,9 +99,11 @@ interface AppContextValue {
   workspaceEditable: boolean;
   continueAsGuest(): void;
   openSignIn(): void;
-  sendMagicLink(email: string): Promise<void>;
-  sendDeletionReauthenticationLink(): Promise<AuthActionResult>;
-  deleteAccount(confirmation: string): Promise<MobileAccountDeletionOutcome>;
+  emailCode: ReturnType<typeof createEmailCodeActions>;
+  deleteAccount(
+    confirmation: string,
+    proof: MobileDeletionSessionSource,
+  ): Promise<MobileAccountDeletionOutcome>;
   signOut(): Promise<void>;
   retryAuthRestore(): Promise<void>;
   refreshCloud(): Promise<void>;
@@ -292,6 +293,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const enterGuestBoundary = useCallback(() => {
     accountBootstrapEnabledRef.current = false;
+    sessionValidationRef.current += 1;
     setAccountBootstrapEnabled(false);
     authenticatedUserIdRef.current = undefined;
     activeLocalOwnerKeyRef.current = guestWorkspaceKey;
@@ -506,7 +508,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       return;
     }
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
+    const { data } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session && accountBootstrapEnabledRef.current && !authenticatedUserIdRef.current) {
+        dispatch({ type: "RESTORE_STARTED" });
+      }
       dispatchSession(session);
     });
     return () => data.subscription.unsubscribe();
@@ -633,43 +638,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "OPEN_SIGN_IN" });
   }, [workspaceStartup]);
 
-  const sendMagicLink = useCallback(
-    async (email: string) => {
-      try {
-        const result = await requestMagicLink(resolveClient().auth, email);
-        if (result.ok) dispatch({ type: "MAGIC_LINK_SENT" });
-        else dispatch({ type: "FAILED", message: result.message, recoverTo: "signed-out" });
-      } catch {
-        dispatch({
-          type: "FAILED",
-          message: "Sync across devices is unavailable right now. Guest Mode still works.",
-          recoverTo: "signed-out",
-        });
-      }
-    },
-    [resolveClient],
+  const emailCode = useMemo(
+    () => createEmailCodeActions(auth, () => getSupabaseClient().auth, createEmailCodeAuth),
+    [auth],
   );
 
-  const sendDeletionReauthenticationLink = useCallback(async () => {
-    if (auth.status !== "authenticated" || !auth.user.email) {
-      return {
-        ok: false,
-        message: "A verified account email is required to continue.",
-      };
-    }
-    try {
-      return await requestMagicLink(resolveClient().auth, auth.user.email);
-    } catch {
-      return {
-        ok: false,
-        message: "We could not send the secure link. Please try again.",
-      };
-    }
-  }, [auth, resolveClient]);
-
   const deleteAccount = useCallback(
-    async (confirmation: string): Promise<MobileAccountDeletionOutcome> => {
-      if (auth.status !== "authenticated") return "denied";
+    async (confirmation: string, proof: MobileDeletionSessionSource): Promise<MobileAccountDeletionOutcome> => {
+      if (auth.status !== "authenticated" || authenticatedUserIdRef.current !== auth.user.id) {
+        return "denied";
+      }
       const userId = auth.user.id;
       let client: SupabaseClient;
       let outcome: MobileAccountDeletionOutcome;
@@ -677,7 +655,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         client = resolveClient();
         outcome = await initiateMobileAccountDeletion({
           apiBaseUrl: getFirstMoveApiBaseUrl(),
-          auth: client.auth,
+          auth: proof,
           expectedUserId: userId,
           confirmation,
         });
@@ -686,14 +664,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       if (outcome !== "accepted") return outcome;
 
-      sessionValidationRef.current += 1;
+      const stillActive = authenticatedUserIdRef.current === userId;
       await finalizeAcceptedMobileAccountDeletion({
         userId,
         store: AsyncStorage,
         auth: client.auth,
-        stopAccountActivity: clearAccountRuntimeState,
+        isCurrentAccount: stillActive,
+        stopAccountActivity: () => {
+          sessionValidationRef.current += 1;
+          clearAccountRuntimeState();
+        },
       });
-      dispatch({ type: "ACCOUNT_DELETION_ACCEPTED" });
+      if (stillActive && accountBootstrapEnabledRef.current && !authenticatedUserIdRef.current) {
+        dispatch({ type: "ACCOUNT_DELETION_ACCEPTED" });
+      }
       return "accepted";
     },
     [auth, clearAccountRuntimeState, resolveClient],
@@ -916,8 +900,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       workspaceEditable,
       continueAsGuest,
       openSignIn,
-      sendMagicLink,
-      sendDeletionReauthenticationLink,
+      emailCode,
       deleteAccount,
       signOut,
       retryAuthRestore: restore,
@@ -939,8 +922,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       workspaceEditable,
       continueAsGuest,
       openSignIn,
-      sendMagicLink,
-      sendDeletionReauthenticationLink,
+      emailCode,
       deleteAccount,
       signOut,
       restore,

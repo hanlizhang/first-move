@@ -11,7 +11,7 @@ See [release gates](../docs/IOS_APPSTORE_R1_RELEASE.md) and [removal/legal/priva
 - Expo SDK 57, React Native, TypeScript, and Expo Router.
 - Placeholder tabs for First Moves, Today, Focus, Cat, and Settings.
 - Loading, signed-out, Guest Mode, authenticated, and privacy-safe error states.
-- Email magic links using `firstmove://auth/callback`.
+- Email codes for sign-in and deletion reauthentication. Published iOS 1.0.0 and 1.0.1 use `firstmove://auth/callback` links.
 - Supabase sessions persisted through an `expo-secure-store` adapter backed by iOS Keychain and Android Keystore-encrypted storage. Long session values are safely chunked.
 - Schema-v8 Guest storage, per-account local storage, and validated account-scoped cloud caches remain separate.
 - Existing initialized accounts are read through `cloud_workspace_status` and then `get_cloud_workspace_v2` only.
@@ -111,13 +111,7 @@ EXPO_PUBLIC_FIRST_MOVE_API_BASE_URL=https://firstmovestartsmall.com
 
 ## Supabase redirect URL
 
-Add this exact URL to the Supabase Auth redirect allow list before testing email sign-in:
-
-```text
-firstmove://auth/callback
-```
-
-This is a manual dashboard change. Repository setup and automated checks do not change remote Supabase configuration.
+Keep `firstmove://auth/callback` for published clients. The proposed iOS 1.0.2 flow selects code-only mail with `firstmove://auth/ios-otp`. See the [Supabase configuration diff and device checklist](docs/ios-1.0.2-email-otp.md). These changes require separate approval in the dashboard.
 
 ## Checks
 

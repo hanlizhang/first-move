@@ -113,11 +113,15 @@ export async function finalizeAcceptedMobileAccountDeletion(input: {
   store: RemovableMobileStore;
   auth: LocalSessionCleaner;
   stopAccountActivity(): void;
+  isCurrentAccount?: boolean;
 }): Promise<void> {
-  input.stopAccountActivity();
+  // A delayed 202 still quarantines its owner, even if the app has since
+  // switched to Guest or another account. Leave their runtime/session alone.
+  const active = input.isCurrentAccount ?? true;
+  if (active) input.stopAccountActivity();
   await Promise.allSettled([
     purgeMobileAccountData(input.store, input.userId),
-    input.auth.signOut({ scope: "local" }),
+    active ? input.auth.signOut({ scope: "local" }) : undefined,
   ]);
 }
 

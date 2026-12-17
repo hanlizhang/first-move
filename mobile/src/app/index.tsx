@@ -21,6 +21,7 @@ export default function WelcomeScreen() {
   }
   return (
     <Screen
+      automaticallyAdjustKeyboardInsets
       eyebrow={tr("routes.index.aGentleBeginning.bda82")}
       title={tr("routes.index.makeOneSmallMove.8d036")}
       description={tr("routes.index.useGuestModeWithoutAnAccountOr.06491")}

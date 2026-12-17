@@ -11,6 +11,7 @@
     "lint": "expo lint",
     "type-check": "tsc --noEmit",
     "test": "node --test src/*.test.ts src/*/*.test.ts",
+    "test:otp-contract": "node --test scripts/otp-*.test.ts",
     "validate:release-config": "node scripts/validate-release-config.mjs"
   },
   "dependencies": {

@@ -156,3 +156,26 @@ function memoryStore(values: Map<string, string>) {
     },
   };
 }
+
+test("a delayed 202 purges the original owner without signing out another account or stopping Guest", async () => {
+  for (const activeId of [USER_B, undefined]) {
+    const values = new Map([
+      [GUEST_WORKSPACE_KEY, "guest"],
+      ...accountScopedMobileKeys(USER_A).map((key) => [key, "a"] as const),
+      ...accountScopedMobileKeys(USER_B).map((key) => [key, "b"] as const),
+    ]);
+    let signOutCount = 0;
+    await finalizeAcceptedMobileAccountDeletion({
+      userId: USER_A,
+      store: memoryStore(values),
+      isCurrentAccount: USER_A === activeId,
+      stopAccountActivity() { assert.fail("unrelated workspace must stay active"); },
+      auth: { async signOut() { signOutCount++; } },
+    });
+    assert.equal(signOutCount, 0);
+    assert.equal(values.get(accountDeletionQuarantineKey(USER_A)), "1");
+    for (const key of accountScopedMobileKeys(USER_A)) assert.equal(values.has(key), false);
+    for (const key of accountScopedMobileKeys(USER_B)) assert.equal(values.get(key), "b");
+    assert.equal(values.get(GUEST_WORKSPACE_KEY), "guest");
+  }
+});

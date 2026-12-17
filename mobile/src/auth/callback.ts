@@ -65,6 +65,6 @@ function callbackParameters(url: URL): URLSearchParams {
 function invalidCallback(): CallbackResult {
   return {
     status: "invalid",
-    message: "This sign-in link is invalid or expired. Request a new link from Settings.",
+    message: "This sign-in link is invalid or expired. Request an email code from Settings.",
   };
 }

@@ -9,14 +9,14 @@ Changing the callback alone cannot recover a consumed link.
 
 1. Use a test project and a fixed test origin first. Check Auth → URL Configuration. In production, expect Site URL `https://firstmovestartsmall.com` and allow the exact redirect `https://firstmovestartsmall.com/auth/callback`. Keep existing mobile and account flows. Do not add a wildcard for arbitrary preview hosts.
 2. Check **both** Confirm signup and Magic Link. The former covers the first request for a new address. Keep the existing subjects and bodies available for rollback. Check subjects, preheaders and text for link-only wording.
-3. Save the existing templates before replacing the complete HTML body. Copy only the contents of the linked file, from the first Go template condition through its final `{{ end }}`. Do not add Markdown fences or raw tags. The subjects below work for both codes and links.
+3. Review the [iOS 1.0.2 template and allowlist changes](../../mobile/docs/ios-1.0.2-email-otp.md) before making any changes. Keep the existing production subjects for compatibility with published iOS versions. Save the existing templates before replacing the complete HTML body. Copy only the contents of the linked file, from the first Go template condition through its final `{{ end }}`. Do not add Markdown fences or raw tags. The subjects below reflect the existing dashboard values.
 
 | Supabase email | Subject | Body |
 | --- | --- | --- |
-| Confirm sign up | Confirm your First Move email | [confirm-signup.html](emails/confirm-signup.html) |
-| Magic link or OTP | Your First Move sign-in | [magic-link.html](emails/magic-link.html) |
+| Confirm sign up | Confirm your email address | [confirm-signup.html](emails/confirm-signup.html) |
+| Magic link or OTP | Your sign-in link | [magic-link.html](emails/magic-link.html) |
 
-The Web branch must have no sign-in URL, including hidden links. Keep the mobile `firstmove://auth/callback`, account deletion and other destinations on their current path. Preview and test both branches before approval. The current iOS app still needs links for sign-in and reauthentication. These links are also vulnerable to mail scanners. When iOS supports codes for both flows, give compatible builds a distinct approved redirect to select the code template while older builds still receive links. Undo by restoring the previously saved templates. No schema change is needed.
+The Web and iOS 1.0.2 branches must have no sign-in URL, including hidden links. The new iOS code flow uses the exact allowlisted marker `firstmove://auth/ios-otp` for sign-in and deletion reauthentication. Preserve the fallback with `{{ .ConfirmationURL }}` for iOS 1.0.0 and 1.0.1 (`firstmove://auth/callback`) and other legacy destinations. Preview and test all branches in both templates before approval. No schema change is needed.
 
 The Web form sends the latest code directly to Supabase with `verifyOtp` and `type: "email"`. A `token_hash` confirmation link would still need an explicit human confirmation step before verification to resist prefetch. This release does not redeem hashes on GET.
 

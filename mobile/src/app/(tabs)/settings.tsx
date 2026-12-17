@@ -15,6 +15,7 @@ export default function SettingsScreen() {
   useI18n();
   return (
     <Screen
+      automaticallyAdjustKeyboardInsets
       eyebrow={tr("routes.settings.settings.c7f73")}
       title={tr("routes.settings.settings.c7f73")}
       description={tr("routes.settings.anAccountIsOptionalSignInTo.acec7")}
