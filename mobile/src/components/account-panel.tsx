@@ -1,12 +1,12 @@
-import { systemMessage } from "../i18n/messages.ts";
 import { useI18n } from "../i18n/use-i18n.ts";
 import { translate as t } from "../i18n/i18n.ts";
-import { m, renderMessage, type Message } from "../i18n/messages.ts";
+import { m, renderMessage, systemMessage, type Message } from "../i18n/messages.ts";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { EmailCodeForm } from "./email-code-form.tsx";
 import { useFirstMoveApp } from "../app-state/app-provider.tsx";
-import { colors, radii, spacing, touchTarget, typography } from "../theme/tokens.ts";
+import { colors, spacing } from "../theme/tokens.ts";
 import {
   Body,
   Card,
@@ -25,13 +25,11 @@ export function AccountPanel() {
     sync,
     continueAsGuest,
     openSignIn,
-    sendMagicLink,
     signOut,
     retryAuthRestore,
     refreshCloud,
     startFreshCloudWorkspace,
   } = useFirstMoveApp();
-  const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [setupPending, setSetupPending] = useState(false);
   const [setupMessage, setSetupMessage] = useState<Message | undefined>();
@@ -94,29 +92,7 @@ export function AccountPanel() {
       <Heading>{t("components.forms.account.syncAcrossDevices")}</Heading>
       <Body>
         {t("components.forms.account.emailSignInHelp")}</Body>
-      <Text style={styles.inputLabel}>{t("components.forms.account.email")}</Text>
-      <TextInput
-        accessibilityLabel={t("components.forms.account.email")}
-        autoCapitalize="none"
-        autoComplete="email"
-        autoCorrect={false}
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        placeholder={t("components.forms.account.emailPlaceholder")}
-        placeholderTextColor={colors.textMuted}
-        style={styles.input}
-        value={email}
-      />
-      <PrimaryButton
-        disabled={pending}
-        title={pending ? t("components.forms.account.sendingLink") : t("components.forms.account.emailSignInLink")}
-        onPress={() =>
-          void runPending(async () => {
-            await sendMagicLink(email);
-          })
-        }
-      />
-      <SecondaryButton title={t("components.forms.account.continueGuest")} onPress={continueAsGuest} />
+      <EmailCodeForm mode="sign-in" />
       {auth.message ? <Body>{systemMessage(auth.message, t)}</Body> : null}
     </Card>
   );
@@ -244,16 +220,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
     paddingTop: spacing.md,
-  },
-  inputLabel: { color: colors.text, fontSize: typography.small, fontWeight: "800", marginTop: spacing.sm },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    color: colors.text,
-    fontSize: typography.body,
-    minHeight: touchTarget,
-    paddingHorizontal: spacing.md,
   },
 });

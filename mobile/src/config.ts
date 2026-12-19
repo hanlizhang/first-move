@@ -1,4 +1,6 @@
 export const MOBILE_AUTH_CALLBACK_URL = "firstmove://auth/callback" as const;
+// Selects the code-only email template. It is not a deep-link handler.
+export const IOS_EMAIL_OTP_REDIRECT = "firstmove://auth/ios-otp" as const;
 
 export interface MobilePublicConfig {
   supabaseUrl: string;

@@ -19,11 +19,14 @@ test("authenticated Settings exposes a discoverable deletion panel while Guest r
   assert.equal(componentsResources.en["components.forms.deletion.title"], "Delete account");
 });
 
-test("deletion UX requires exact confirmation and a fresh email-link path", () => {
+test("deletion UX requires exact confirmation and a fresh same-account code before confirmation", () => {
   assert.match(panelSource, /MOBILE_ACCOUNT_DELETION_CONFIRMATION/);
-  assert.match(panelSource, /components.forms.deletion.emailFreshLink/);
-  assert.match(componentsResources.en["components.forms.deletion.emailFreshLink"], /Email me a fresh sign-in link/);
-  assert.ok(componentsResources["zh-Hans"]["components.forms.deletion.emailFreshLink"]);
+  assert.match(panelSource, /<DeletionForm key=.*auth.user.id/);
+  assert.match(panelSource, /!proof [\s\S]*<EmailCodeForm\s+mode="deletion"/);
+  assert.match(panelSource, /confirmation !== MOBILE_ACCOUNT_DELETION_CONFIRMATION/);
+  assert.match(panelSource, /deleteAccount\(confirmation, proof\)/);
+  assert.match(panelSource, /"reauthentication-required"[\s\S]*setProof\(undefined\)[\s\S]*setConfirmation\(""\)/);
+  assert.doesNotMatch(panelSource, /sendDeletionReauthenticationLink|emailFreshLink/);
   assert.match(panelSource, /components.forms.deletion.reauthHelp/);
   assert.match(componentsResources.en["components.forms.deletion.reauthHelp"], /within five minutes/);
   assert.ok(componentsResources["zh-Hans"]["components.forms.deletion.reauthHelp"]);

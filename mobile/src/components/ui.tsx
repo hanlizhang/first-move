@@ -24,6 +24,7 @@ export function Screen({
   onScroll,
   onScrollViewLayout,
   scrollViewRef,
+  automaticallyAdjustKeyboardInsets,
 }: {
   eyebrow?: string;
   title: string;
@@ -32,10 +33,12 @@ export function Screen({
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onScrollViewLayout?: (event: LayoutChangeEvent) => void;
   scrollViewRef?: RefObject<ScrollView | null>;
+  automaticallyAdjustKeyboardInsets?: boolean;
 }) {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}
         contentContainerStyle={styles.screenContent}
         keyboardShouldPersistTaps="handled"
         onLayout={onScrollViewLayout}

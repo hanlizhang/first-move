@@ -3,6 +3,10 @@
 <p>Enter this verification code in First Move to finish signing up.</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:4px;">{{ .Token }}</p>
 <p>If you didn't request this email, you can ignore it.</p>
+{{ else if eq .RedirectTo "firstmove://auth/ios-otp" }}
+<p>Enter this code in First Move. 请在 First Move 中输入验证码。</p>
+<p><strong>{{ .Token }}</strong></p>
+<p>Do not share this code. 请勿向他人透露验证码。</p>
 {{ else }}
 <h2>Confirm your email address</h2>
 

@@ -15,7 +15,6 @@ export type AuthEvent =
   | { type: "SESSION_RESTORED"; user: AuthenticatedUser | null }
   | { type: "CONTINUE_AS_GUEST"; message?: string }
   | { type: "OPEN_SIGN_IN" }
-  | { type: "MAGIC_LINK_SENT" }
   | { type: "AUTHENTICATED"; user: AuthenticatedUser }
   | { type: "SIGNED_OUT" }
   | { type: "ACCOUNT_DELETION_ACCEPTED" }
@@ -35,11 +34,6 @@ export function reduceAuthState(state: AuthState, event: AuthEvent): AuthState {
       return { status: "guest", message: event.message };
     case "OPEN_SIGN_IN":
       return { status: "signed-out" };
-    case "MAGIC_LINK_SENT":
-      return {
-        status: "signed-out",
-        message: "Check your email for your secure sign-in link.",
-      };
     case "AUTHENTICATED":
       return { status: "authenticated", user: event.user };
     case "SIGNED_OUT":
